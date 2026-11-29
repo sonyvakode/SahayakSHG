@@ -1,0 +1,56 @@
+{
+  "model_name": "SahayakSHG Delivery Risk Classifier",
+  "model_version": "1.0.0-rf-synthetic",
+  "algorithm": "RandomForestClassifier (scikit-learn)",
+  "trained_at": "2026-11-28T08:15:24.570824+00:00",
+  "dataset_path": "shg_synthetic_orders.csv",
+  "dataset_type": "synthetic",
+  "dataset_rows": 1500,
+  "train_rows": 1200,
+  "test_rows": 300,
+  "positive_rate": 0.2687,
+  "features": [
+    "order_quantity",
+    "days_remaining",
+    "total_workload",
+    "assigned_member_count",
+    "avg_member_workload",
+    "completion_pct",
+    "historical_completion_rate",
+    "capacity_utilization",
+    "skill_match_score",
+    "past_delay_rate"
+  ],
+  "feature_importances": {
+    "order_quantity": 0.0416,
+    "days_remaining": 0.2533,
+    "total_workload": 0.042,
+    "assigned_member_count": 0.0491,
+    "avg_member_workload": 0.1479,
+    "completion_pct": 0.2181,
+    "historical_completion_rate": 0.0318,
+    "capacity_utilization": 0.1528,
+    "skill_match_score": 0.0351,
+    "past_delay_rate": 0.0283
+  },
+  "training_feature_means": {
+    "order_quantity": 628.2833,
+    "days_remaining": 22.325,
+    "total_workload": 997.3283,
+    "assigned_member_count": 5.8608,
+    "avg_member_workload": 272.5149,
+    "completion_pct": 49.5569,
+    "historical_completion_rate": 0.8323,
+    "capacity_utilization": 1.009,
+    "skill_match_score": 0.8009,
+    "past_delay_rate": 0.205
+  },
+  "metrics": {
+    "accuracy": 0.92,
+    "precision": 0.8434,
+    "recall": 0.8642,
+    "f1_score": 0.8537,
+    "roc_auc": 0.9738
+  },
+  "disclaimer": "Model trained on a documented synthetic SHG order dataset for academic demonstration. Predictions are statistical estimates, not guarantees."
+}

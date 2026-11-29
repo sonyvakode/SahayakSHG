@@ -1,0 +1,720 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { ArrowLeft, ArrowRight, Lock, RefreshCw, Shield, ShoppingBag, UserPlus, Users } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { AlertBanner, MemberAvatar } from '../components/ui/CommonUI';
+import { apiRequest } from '../services/api';
+import type { LanguageCode, WorkspaceAccount } from '../types';
+
+const loginSchema = z.object({
+  email: z.string().email('Enter a valid email address'),
+  password: z.string().min(1, 'Password is required'),
+});
+
+const setupSchema = z.object({
+  group_name: z.string().min(2, 'SHG group name is required'),
+  village_or_city: z.string().optional(),
+  district: z.string().optional(),
+  state: z.string().optional(),
+  leader_name: z.string().min(2, 'Leader full name is required'),
+  email: z.string().email('Enter a valid email address'),
+  phone: z.string().optional(),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  preferred_language: z.enum(['en', 'hi', 'te', 'kn']),
+});
+
+const memberRegisterSchema = z.object({
+  full_name: z.string().min(2, 'Full name is required'),
+  phone: z.string().min(7, 'Phone number is required'),
+  email: z.string().email('Enter a valid email address'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  preferred_language: z.enum(['en', 'hi', 'te', 'kn']),
+});
+
+const customerRegisterSchema = z.object({
+  full_name: z.string().min(2, 'Full name is required'),
+  organization_name: z.string().optional(),
+  phone: z.string().min(7, 'Phone number is required'),
+  email: z.string().email('Enter a valid email address'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  preferred_language: z.enum(['en', 'hi', 'te', 'kn']),
+});
+
+type LoginForm = z.infer<typeof loginSchema>;
+type SetupForm = z.infer<typeof setupSchema>;
+type MemberRegisterForm = z.infer<typeof memberRegisterSchema>;
+type CustomerRegisterForm = z.infer<typeof customerRegisterSchema>;
+
+export function LoginPage() {
+  const {
+    bootstrapStatus,
+    backendUnavailable,
+    refreshSession,
+    login,
+    bootstrapLeader,
+    registerMember,
+    registerCustomer,
+    launchDemo,
+    switchAccount,
+  } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [openingWorkspace, setOpeningWorkspace] = useState(false);
+  const [switchingUserId, setSwitchingUserId] = useState<number | null>(null);
+
+  const { data: workspaceAccounts } = useQuery({
+    queryKey: ['public-workspace-accounts'],
+    queryFn: () =>
+      apiRequest<{ group_name: string; accounts: WorkspaceAccount[] }>('/api/public/workspace-accounts'),
+    enabled: !backendUnavailable,
+  });
+
+  const isInitialized = bootstrapStatus?.initialized ?? false;
+  const initialTab = searchParams.get('tab');
+  const [mode, setMode] = useState<'login' | 'create'>(initialTab === 'customer' ? 'create' : 'login');
+  const [createType, setCreateType] = useState<'member' | 'customer'>(
+    initialTab === 'customer' ? 'customer' : 'member'
+  );
+
+  const getRoleDestination = (role: string) =>
+    role === 'leader' ? '/dashboard' : role === 'customer' ? '/customer' : '/member-portal';
+
+  useEffect(() => {
+    if (backendUnavailable) {
+      const timer = setTimeout(() => {
+        void refreshSession();
+      }, 2500);
+      return () => clearTimeout(timer);
+    }
+  }, [backendUnavailable, refreshSession]);
+
+  const loginForm = useForm<LoginForm>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: '', password: '' },
+  });
+
+  const setupForm = useForm<SetupForm>({
+    resolver: zodResolver(setupSchema),
+    defaultValues: {
+      group_name: '',
+      village_or_city: '',
+      district: '',
+      state: '',
+      leader_name: '',
+      email: '',
+      phone: '',
+      password: '',
+      preferred_language: 'en',
+    },
+  });
+
+  const memberForm = useForm<MemberRegisterForm>({
+    resolver: zodResolver(memberRegisterSchema),
+    defaultValues: {
+      full_name: '',
+      phone: '',
+      email: '',
+      password: '',
+      preferred_language: 'en',
+    },
+  });
+
+  const customerForm = useForm<CustomerRegisterForm>({
+    resolver: zodResolver(customerRegisterSchema),
+    defaultValues: {
+      full_name: '',
+      organization_name: '',
+      phone: '',
+      email: '',
+      password: '',
+      preferred_language: 'en',
+    },
+  });
+
+  const onLoginSubmit = async (values: LoginForm) => {
+    setErrorMsg(null);
+    try {
+      const user = await login(values.email, values.password);
+      navigate(getRoleDestination(user.role));
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Sign-in failed.');
+    }
+  };
+
+  const onSetupSubmit = async (values: SetupForm) => {
+    setErrorMsg(null);
+    try {
+      await bootstrapLeader({
+        ...values,
+        preferred_language: values.preferred_language as LanguageCode,
+      });
+      navigate('/dashboard');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to initialize group.');
+    }
+  };
+
+  const onMemberRegisterSubmit = async (values: MemberRegisterForm) => {
+    setErrorMsg(null);
+    try {
+      await registerMember({
+        ...values,
+        preferred_language: values.preferred_language as LanguageCode,
+      });
+      navigate('/member-portal');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to create account.');
+    }
+  };
+
+  const onCustomerRegisterSubmit = async (values: CustomerRegisterForm) => {
+    setErrorMsg(null);
+    try {
+      await registerCustomer({
+        ...values,
+        preferred_language: values.preferred_language as LanguageCode,
+      });
+      navigate('/customer');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to create buyer account.');
+    }
+  };
+
+  const handleOpenSakhiWorkspace = async () => {
+    setErrorMsg(null);
+    setOpeningWorkspace(true);
+    try {
+      const res = await launchDemo();
+      navigate(getRoleDestination(res.user.role));
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to open workspace.');
+    } finally {
+      setOpeningWorkspace(false);
+    }
+  };
+
+  const handleSwitchWorkspaceAccount = async (userId: number) => {
+    setErrorMsg(null);
+    setSwitchingUserId(userId);
+    try {
+      const switched = await switchAccount(userId);
+      navigate(getRoleDestination(switched.role));
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to switch account.');
+    } finally {
+      setSwitchingUserId(null);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#FAF8F4] flex flex-col justify-center px-4 py-10">
+      <div className="max-w-md w-full mx-auto">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F5C52] hover:underline">
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to SahayakSHG Home</span>
+          </Link>
+          <Link to="/catalog" className="text-xs font-semibold text-[#0F5C52] hover:underline">
+            Browse Product Catalog →
+          </Link>
+        </div>
+        <div className="mb-6">
+          <div className="text-xs font-medium text-[#526058]">Women's Self-Help Group Operations</div>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#0F5C52]">SahayakSHG</h1>
+          <p className="mt-1 text-sm text-[#526058]">
+            Order intake, fair work allocation, quality inspection, and transparent member earnings.
+          </p>
+        </div>
+
+        <div className="mb-4 flex gap-1 p-1 bg-[#EEF4EF] border border-[#DCE3DC] rounded-lg">
+          <button
+            type="button"
+            onClick={() => {
+              setErrorMsg(null);
+              setMode('login');
+            }}
+            className={`flex-1 py-2.5 px-3 text-xs font-semibold rounded-md transition-colors ${
+              mode === 'login' ? 'bg-white text-[#0F5C52] shadow-sm' : 'text-[#526058]'
+            }`}
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setErrorMsg(null);
+              setMode('create');
+            }}
+            className={`flex-1 py-2.5 px-3 text-xs font-semibold rounded-md transition-colors ${
+              mode === 'create' ? 'bg-white text-[#0F5C52] shadow-sm' : 'text-[#526058]'
+            }`}
+          >
+            Create Account
+          </button>
+        </div>
+
+        <div className="bg-white border border-[#DCE3DC] rounded-lg p-6">
+          {backendUnavailable && (
+            <div className="mb-4 space-y-2">
+              <AlertBanner
+                tone="warning"
+                title="Connecting to Backend API"
+                message="The FastAPI service is starting up. Retrying automatically..."
+              />
+              <button
+                type="button"
+                onClick={() => refreshSession()}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F5C52] underline"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Retry Now</span>
+              </button>
+            </div>
+          )}
+
+          {errorMsg && (
+            <div className="mb-4">
+              <AlertBanner tone="error" message={errorMsg} />
+            </div>
+          )}
+
+          {mode === 'login' ? (
+            <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#18221D]">
+                <Lock className="w-4 h-4 text-[#0F5C52]" />
+                <span>Sign In to Your Account</span>
+              </div>
+
+              <div>
+                <label htmlFor="login-email" className="block text-xs font-medium text-[#18221D] mb-1">
+                  Email Address
+                </label>
+                <input
+                  id="login-email"
+                  type="email"
+                  autoComplete="email"
+                  {...loginForm.register('email')}
+                  placeholder="name@example.org"
+                  className="w-full min-h-[44px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
+                />
+                {loginForm.formState.errors.email && (
+                  <p className="mt-1 text-xs text-[#B91C1C]">{loginForm.formState.errors.email.message}</p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="login-password" className="block text-xs font-medium text-[#18221D] mb-1">
+                  Password
+                </label>
+                <input
+                  id="login-password"
+                  type="password"
+                  autoComplete="current-password"
+                  {...loginForm.register('password')}
+                  className="w-full min-h-[44px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
+                />
+                {loginForm.formState.errors.password && (
+                  <p className="mt-1 text-xs text-[#B91C1C]">{loginForm.formState.errors.password.message}</p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={loginForm.formState.isSubmitting}
+                className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md transition-colors disabled:opacity-60"
+              >
+                {loginForm.formState.isSubmitting ? 'Signing In...' : 'Sign In'}
+              </button>
+            </form>
+          ) : createType === 'customer' ? (
+            <form onSubmit={customerForm.handleSubmit(onCustomerRegisterSubmit)} className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#18221D]">
+                  <ShoppingBag className="w-4 h-4 text-[#0F5C52]" />
+                  <span>Create Customer / Buyer Account</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCreateType('member')}
+                  className="text-[11px] font-semibold text-[#0F5C52] hover:underline"
+                >
+                  {isInitialized ? 'Register as SHG Member' : 'Setup SHG Group'}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#18221D] mb-1">Full Name *</label>
+                  <input
+                    {...customerForm.register('full_name')}
+                    placeholder="e.g., Priya Nair"
+                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                  />
+                  {customerForm.formState.errors.full_name && (
+                    <p className="mt-1 text-xs text-[#B91C1C]">{customerForm.formState.errors.full_name.message}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#18221D] mb-1">Organization / Store</label>
+                  <input
+                    {...customerForm.register('organization_name')}
+                    placeholder="e.g., Green Craft Retail"
+                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#18221D] mb-1">Phone Number *</label>
+                  <input
+                    {...customerForm.register('phone')}
+                    placeholder="e.g., 9876543210"
+                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                  />
+                  {customerForm.formState.errors.phone && (
+                    <p className="mt-1 text-xs text-[#B91C1C]">{customerForm.formState.errors.phone.message}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#18221D] mb-1">Email Address *</label>
+                  <input
+                    type="email"
+                    {...customerForm.register('email')}
+                    placeholder="buyer@company.org"
+                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                  />
+                  {customerForm.formState.errors.email && (
+                    <p className="mt-1 text-xs text-[#B91C1C]">{customerForm.formState.errors.email.message}</p>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#18221D] mb-1">Password (min 8 chars) *</label>
+                <input
+                  type="password"
+                  {...customerForm.register('password')}
+                  className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                />
+                {customerForm.formState.errors.password && (
+                  <p className="mt-1 text-xs text-[#B91C1C]">{customerForm.formState.errors.password.message}</p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={customerForm.formState.isSubmitting}
+                className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md transition-colors disabled:opacity-60"
+              >
+                {customerForm.formState.isSubmitting ? 'Creating Buyer Account...' : 'Create Buyer Account & Continue'}
+              </button>
+            </form>
+          ) : !isInitialized ? (
+            <form onSubmit={setupForm.handleSubmit(onSetupSubmit)} className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#18221D]">
+                  <UserPlus className="w-4 h-4 text-[#0F5C52]" />
+                  <span>Create SHG Group &amp; Leader Account</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCreateType('customer')}
+                  className="text-[11px] font-semibold text-[#0F5C52] hover:underline"
+                >
+                  Buyer Account?
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#18221D] mb-1">SHG Group Name *</label>
+                <input
+                  {...setupForm.register('group_name')}
+                  placeholder="e.g., Nari Shakti Mahila SHG"
+                  className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
+                />
+                {setupForm.formState.errors.group_name && (
+                  <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.group_name.message}</p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#18221D] mb-1">Village / City</label>
+                  <input
+                    {...setupForm.register('village_or_city')}
+                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#18221D] mb-1">State</label>
+                  <input
+                    {...setupForm.register('state')}
+                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#18221D] mb-1">Leader Full Name *</label>
+                <input
+                  {...setupForm.register('leader_name')}
+                  placeholder="e.g., Sunita Devi"
+                  className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                />
+                {setupForm.formState.errors.leader_name && (
+                  <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.leader_name.message}</p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#18221D] mb-1">Email *</label>
+                  <input
+                    type="email"
+                    {...setupForm.register('email')}
+                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                  />
+                  {setupForm.formState.errors.email && (
+                    <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.email.message}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#18221D] mb-1">Language</label>
+                  <select
+                    {...setupForm.register('preferred_language')}
+                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md bg-white"
+                  >
+                    <option value="en">English</option>
+                    <option value="hi">Hindi</option>
+                    <option value="te">Telugu</option>
+                    <option value="kn">Kannada</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#18221D] mb-1">Password (min 8 chars) *</label>
+                <input
+                  type="password"
+                  {...setupForm.register('password')}
+                  className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                />
+                {setupForm.formState.errors.password && (
+                  <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.password.message}</p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={setupForm.formState.isSubmitting}
+                className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md transition-colors disabled:opacity-60"
+              >
+                {setupForm.formState.isSubmitting ? 'Creating Group...' : 'Create Group & Sign In'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={memberForm.handleSubmit(onMemberRegisterSubmit)} className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#18221D]">
+                  <UserPlus className="w-4 h-4 text-[#0F5C52]" />
+                  <span>Create SHG Member Account</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCreateType('customer')}
+                  className="text-[11px] font-semibold text-[#0F5C52] hover:underline"
+                >
+                  Register as Buyer
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#18221D] mb-1">Full Name *</label>
+                  <input
+                    {...memberForm.register('full_name')}
+                    placeholder="e.g., Lakshmi Devi"
+                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                  />
+                  {memberForm.formState.errors.full_name && (
+                    <p className="mt-1 text-xs text-[#B91C1C]">{memberForm.formState.errors.full_name.message}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#18221D] mb-1">Phone Number *</label>
+                  <input
+                    {...memberForm.register('phone')}
+                    placeholder="e.g., 9876543210"
+                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                  />
+                  {memberForm.formState.errors.phone && (
+                    <p className="mt-1 text-xs text-[#B91C1C]">{memberForm.formState.errors.phone.message}</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#18221D] mb-1">Email Address *</label>
+                  <input
+                    type="email"
+                    {...memberForm.register('email')}
+                    placeholder="name@example.org"
+                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                  />
+                  {memberForm.formState.errors.email && (
+                    <p className="mt-1 text-xs text-[#B91C1C]">{memberForm.formState.errors.email.message}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#18221D] mb-1">Preferred Language</label>
+                  <select
+                    {...memberForm.register('preferred_language')}
+                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md bg-white"
+                  >
+                    <option value="en">English</option>
+                    <option value="hi">Hindi</option>
+                    <option value="te">Telugu</option>
+                    <option value="kn">Kannada</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#18221D] mb-1">Password (min 8 chars) *</label>
+                <input
+                  type="password"
+                  {...memberForm.register('password')}
+                  className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                />
+                {memberForm.formState.errors.password && (
+                  <p className="mt-1 text-xs text-[#B91C1C]">{memberForm.formState.errors.password.message}</p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={memberForm.formState.isSubmitting}
+                className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md transition-colors disabled:opacity-60"
+              >
+                {memberForm.formState.isSubmitting ? 'Creating Account...' : 'Create Account & Sign In'}
+              </button>
+            </form>
+          )}
+
+          {!backendUnavailable && (
+            <div className="mt-6 pt-5 border-t border-[#EEF2EE] space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-semibold text-[#18221D]">
+                  Switch Account · {workspaceAccounts?.group_name || "Sakhi Women's Self-Help Group"}
+                </div>
+              </div>
+
+              {workspaceAccounts && workspaceAccounts.accounts.length > 0 ? (
+                <div className="space-y-2">
+                  {workspaceAccounts.accounts
+                    .filter((a) => a.role === 'leader')
+                    .map((leaderAcc) => (
+                      <button
+                        key={leaderAcc.user_id}
+                        type="button"
+                        disabled={switchingUserId !== null}
+                        onClick={() => void handleSwitchWorkspaceAccount(leaderAcc.user_id)}
+                        className="w-full p-2.5 text-left bg-[#E8F3F1] hover:bg-[#D7EAE6] border border-[#CFE6D4] rounded-lg flex items-center justify-between gap-2 transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Shield className="w-4 h-4 text-[#0F5C52] shrink-0" />
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-[#18221D] truncate">{leaderAcc.full_name}</div>
+                            <div className="text-[11px] text-[#526058]">Group Leader · Full Workspace</div>
+                          </div>
+                        </div>
+                        <span className="text-[11px] font-semibold text-[#0F5C52] shrink-0">
+                          {switchingUserId === leaderAcc.user_id ? 'Opening...' : 'Open'}
+                        </span>
+                      </button>
+                    ))}
+
+                  <div className="pt-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#526058]">
+                    <Users className="w-3.5 h-3.5 text-[#3B2F63]" />
+                    <span>Individual Worker Accounts</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {workspaceAccounts.accounts
+                      .filter((a) => a.role === 'member')
+                      .map((mAcc) => (
+                        <button
+                          key={mAcc.user_id}
+                          type="button"
+                          disabled={switchingUserId !== null}
+                          onClick={() => void handleSwitchWorkspaceAccount(mAcc.user_id)}
+                          className="p-2 text-left bg-[#FAF8F4] hover:bg-[#E8F3F1] border border-[#E2E6E2] rounded-lg flex items-center gap-2 transition-colors"
+                        >
+                          <MemberAvatar name={mAcc.full_name} size="sm" />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-semibold text-[#18221D] truncate">{mAcc.full_name}</div>
+                            <div className="text-[10px] text-[#526058] truncate">
+                              {mAcc.skills.join(', ') || 'Member'}
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                  </div>
+
+                  {workspaceAccounts.accounts.some((a) => a.role === 'customer') && (
+                    <>
+                      <div className="pt-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#526058]">
+                        <ShoppingBag className="w-3.5 h-3.5 text-[#0F5C52]" />
+                        <span>Customer / Buyer Portal</span>
+                      </div>
+                      {workspaceAccounts.accounts
+                        .filter((a) => a.role === 'customer')
+                        .map((custAcc) => (
+                          <button
+                            key={custAcc.user_id}
+                            type="button"
+                            disabled={switchingUserId !== null}
+                            onClick={() => void handleSwitchWorkspaceAccount(custAcc.user_id)}
+                            className="w-full p-2.5 text-left bg-[#F3F0FF] hover:bg-[#EAE4FF] border border-[#DDD6FE] rounded-lg flex items-center justify-between gap-2 transition-colors"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <ShoppingBag className="w-4 h-4 text-[#3B2F63] shrink-0" />
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold text-[#18221D] truncate">{custAcc.full_name}</div>
+                                <div className="text-[11px] text-[#526058] truncate">
+                                  {custAcc.organization_name || 'Bulk Buyer Account'}
+                                </div>
+                              </div>
+                            </div>
+                            <span className="text-[11px] font-semibold text-[#3B2F63] shrink-0">
+                              {switchingUserId === custAcc.user_id ? 'Opening...' : 'Open Buyer View'}
+                            </span>
+                          </button>
+                        ))}
+                    </>
+                  )}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleOpenSakhiWorkspace()}
+                  disabled={openingWorkspace}
+                  className="w-full min-h-[42px] py-2 px-4 text-xs font-semibold text-[#0F5C52] bg-[#EEF4EF] hover:bg-[#DFE9E1] border border-[#DCE3DC] rounded-md transition-colors flex items-center justify-center gap-2"
+                >
+                  <span>{openingWorkspace ? 'Opening Workspace...' : 'Continue to Sakhi SHG Workspace'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

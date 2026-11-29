@@ -1,0 +1,6 @@
+{
+  "name": "SahayakSHG",
+  "description": "AI-Powered Order, Workforce and Earnings Management Platform for Women's Self-Help Groups",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

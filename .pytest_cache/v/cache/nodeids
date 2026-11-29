@@ -1,0 +1,10 @@
+[
+  "backend/tests/test_sahayakshg.py::test_auth_and_role_protection",
+  "backend/tests/test_sahayakshg.py::test_customer_catalog_rbac_quotation_accept_dispatch_and_privacy",
+  "backend/tests/test_sahayakshg.py::test_demo_seed_canonical_cotton_bags_totals",
+  "backend/tests/test_sahayakshg.py::test_end_to_end_order_allocation_production_quality_earnings_payout_reconciliation_risk",
+  "backend/tests/test_sahayakshg.py::test_member_onboarding_target_assignment_and_isolated_demo_reset",
+  "backend/tests/test_sahayakshg.py::test_pricing_distinguishes_markup_and_margin",
+  "backend/tests/test_sahayakshg.py::test_resilient_order_intake_agent_offline_sync_idempotency_and_multi_agent_brief",
+  "backend/tests/test_sahayakshg.py::test_workspace_accounts_switch_skills_and_extended_target_assignment"
+]
