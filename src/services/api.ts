@@ -10,6 +10,7 @@ export function resolveApiUrl(path: string): string {
 // In-memory auth token store (never written to localStorage or sessionStorage)
 let inMemoryAccessToken: string | null = null;
 let unauthorizedHandler: (() => void) | null = null;
+let tokenRefreshHandler: (() => Promise<string | null>) | null = null;
 
 export function setInMemoryToken(token: string | null): void {
   inMemoryAccessToken = token;
@@ -23,6 +24,10 @@ export function registerUnauthorizedHandler(fn: () => void): void {
   unauthorizedHandler = fn;
 }
 
+export function registerTokenRefreshHandler(fn: (() => Promise<string | null>) | null): void {
+  tokenRefreshHandler = fn;
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -34,6 +39,7 @@ export class ApiError extends Error {
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
+  hasRetried = false,
 ): Promise<T> {
   const headers = new Headers(options.headers || {});
   headers.set('X-Requested-With', 'SahayakSHG');
@@ -51,6 +57,12 @@ export async function apiRequest<T>(
   });
 
   if (res.status === 401 && !path.includes('/auth/login') && !path.includes('/auth/me') && !path.includes('/auth/firebase')) {
+    if (!hasRetried && tokenRefreshHandler) {
+      const refreshedToken = await tokenRefreshHandler();
+      if (refreshedToken) {
+        return apiRequest<T>(path, options, true);
+      }
+    }
     inMemoryAccessToken = null;
     if (unauthorizedHandler) {
       unauthorizedHandler();

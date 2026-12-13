@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import secrets
@@ -39,6 +40,26 @@ def _resolve_database_url() -> str:
 _RUNTIME_JWT_FALLBACK = secrets.token_urlsafe(48)
 
 
+def _resolve_jwt_secret() -> str:
+    explicit = (os.environ.get("JWT_SECRET") or "").strip()
+    if explicit:
+        return explicit
+    if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+        parts = [
+            os.environ.get("VERCEL_PROJECT_ID") or "",
+            os.environ.get("VERCEL_DEPLOYMENT_ID") or "",
+            os.environ.get("VERCEL_URL") or "",
+            os.environ.get("AWS_LAMBDA_FUNCTION_NAME") or "",
+            os.environ.get("VERCEL_GIT_COMMIT_SHA") or "",
+            os.environ.get("VERCEL_ENV") or "",
+        ]
+        seed = "|".join(p for p in parts if p)
+        if seed:
+            print("[config] Warning: JWT_SECRET env var not set; using deployment-scoped ephemeral signing key.")
+            return hashlib.sha256(seed.encode("utf-8")).hexdigest()
+    return _RUNTIME_JWT_FALLBACK
+
+
 class Settings:
     PROJECT_NAME: str = "SahayakSHG API"
     API_V1_PREFIX: str = "/api"
@@ -50,7 +71,7 @@ class Settings:
 
     FIREBASE_PROJECT_ID: str | None = _load_firebase_project_id()
 
-    JWT_SECRET: str = os.environ.get("JWT_SECRET") or _RUNTIME_JWT_FALLBACK
+    JWT_SECRET: str = _resolve_jwt_secret()
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "480"))
 

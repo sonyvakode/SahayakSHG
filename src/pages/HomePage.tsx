@@ -34,6 +34,7 @@ export function HomePage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [switchModalOpen, setSwitchModalOpen] = useState(false);
   const [openingWorkspace, setOpeningWorkspace] = useState(false);
+  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
 
   const scrollToSection = (id: string) => {
     setMobileMenuOpen(false);
@@ -45,6 +46,7 @@ export function HomePage() {
     role === 'leader' ? '/dashboard' : role === 'customer' ? '/customer' : '/member-portal';
 
   const handleOpenWorkspace = async () => {
+    setWorkspaceError(null);
     if (user) {
       navigate(getHomeRoute(user.role));
       return;
@@ -53,6 +55,10 @@ export function HomePage() {
     try {
       const res = await launchDemo();
       navigate(getHomeRoute(res.user.role));
+    } catch (err) {
+      setWorkspaceError(
+        err instanceof Error ? err.message : 'Unable to connect to workspace. Please try Sign In.',
+      );
     } finally {
       setOpeningWorkspace(false);
     }
@@ -177,6 +183,14 @@ export function HomePage() {
                   <span>Switch Account</span>
                 </button>
               </div>
+              {workspaceError && (
+                <div className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
+                  {workspaceError}{' '}
+                  <Link to="/login" className="font-semibold underline">
+                    Go to Sign In
+                  </Link>
+                </div>
+              )}
             </div>
 
             <div className="lg:col-span-6">

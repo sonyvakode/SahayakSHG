@@ -2,7 +2,13 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { useQueryClient } from '@tanstack/react-query';
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { auth, googleProvider, syncFirebaseUserProfile } from '../firebase';
-import { ApiError, apiRequest, registerUnauthorizedHandler, setInMemoryToken } from '../services/api';
+import {
+  ApiError,
+  apiRequest,
+  registerTokenRefreshHandler,
+  registerUnauthorizedHandler,
+  setInMemoryToken,
+} from '../services/api';
 import type { BootstrapStatus, LanguageCode, UserProfile } from '../types';
 
 export interface GoogleLoginOptions {
@@ -158,6 +164,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [exchangeFirebaseToken]);
 
+  const refreshPromiseRef = useRef<Promise<string | null> | null>(null);
+
   useEffect(() => {
     registerUnauthorizedHandler(() => {
       setUser(null);
@@ -165,12 +173,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       queryClient.clear();
     });
 
+    registerTokenRefreshHandler(async () => {
+      if (!auth.currentUser?.emailVerified) return null;
+      if (refreshPromiseRef.current) return refreshPromiseRef.current;
+
+      refreshPromiseRef.current = (async () => {
+        try {
+          const idToken = await auth.currentUser!.getIdToken(true);
+          const res = await apiRequest<{ access_token: string; user: UserProfile }>('/api/auth/firebase', {
+            method: 'POST',
+            body: JSON.stringify({ id_token: idToken, account_type: 'auto' }),
+          });
+          setInMemoryToken(res.access_token);
+          setUser(res.user);
+          return res.access_token;
+        } catch {
+          return null;
+        } finally {
+          refreshPromiseRef.current = null;
+        }
+      })();
+
+      return refreshPromiseRef.current;
+    });
+
     const unsubscribe = onAuthStateChanged(auth, () => {
       setAuthReady(true);
     });
 
     void refreshSession();
-    return () => unsubscribe();
+    return () => {
+      registerTokenRefreshHandler(null);
+      unsubscribe();
+    };
   }, [refreshSession, queryClient]);
 
   const login = async (email: string, password: string): Promise<UserProfile> => {

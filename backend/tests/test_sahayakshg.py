@@ -973,3 +973,33 @@ def test_firebase_google_auth_verification_and_rbac(client: TestClient, monkeypa
         == 401
     )
 
+
+def test_vercel_jwt_secret_and_ephemeral_user_rehydration(client: TestClient, monkeypatch):
+    from backend.app.core.config import _resolve_jwt_secret
+    from backend.app.core.security import create_access_token
+
+    # 1. Deployment-scoped fallback secret is consistent across invocations when VERCEL=1
+    monkeypatch.delenv("JWT_SECRET", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("VERCEL_URL", "sahayakshg-platform-demo.vercel.app")
+    monkeypatch.setenv("VERCEL_DEPLOYMENT_ID", "dpl_12345")
+    s1 = _resolve_jwt_secret()
+    s2 = _resolve_jwt_secret()
+    assert s1 == s2 and len(s1) == 64
+
+    # 2. Seed group in current container DB, then authenticate with a signed JWT whose user_id
+    # was created on another ephemeral container (missing in this DB -> auto re-hydrated)
+    client.post("/api/system/seed-demo")
+    token = create_access_token(
+        user_id=9999,
+        role="member",
+        group_id=1,
+        email="container2.member@example.org",
+        full_name="Container Two Member",
+    )
+    me_res = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert me_res.status_code == 200
+    assert me_res.json()["email"] == "container2.member@example.org"
+    assert me_res.json()["role"] == "member"
+
+

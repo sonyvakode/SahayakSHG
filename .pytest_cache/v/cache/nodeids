@@ -7,5 +7,6 @@
   "backend/tests/test_sahayakshg.py::test_member_onboarding_target_assignment_and_isolated_demo_reset",
   "backend/tests/test_sahayakshg.py::test_pricing_distinguishes_markup_and_margin",
   "backend/tests/test_sahayakshg.py::test_resilient_order_intake_agent_offline_sync_idempotency_and_multi_agent_brief",
+  "backend/tests/test_sahayakshg.py::test_vercel_jwt_secret_and_ephemeral_user_rehydration",
   "backend/tests/test_sahayakshg.py::test_workspace_accounts_switch_skills_and_extended_target_assignment"
 ]

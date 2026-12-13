@@ -1,4 +1,6 @@
+import os
 import re
+import secrets
 import threading
 import time
 from collections import defaultdict, deque
@@ -14,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
 from backend.app.core.database import get_db
-from backend.app.models.entities import User
+from backend.app.models.entities import Member, SHGGroup, User
 
 SESSION_COOKIE_NAME = "sahayakshg_session"
 _GOOGLE_CERTS_URL = "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com"
@@ -134,15 +136,25 @@ def verify_password(plain_password: str, password_hash: str) -> bool:
         return False
 
 
-def create_access_token(user_id: int, role: str, group_id: int) -> str:
+def create_access_token(
+    user_id: int,
+    role: str,
+    group_id: int,
+    email: Optional[str] = None,
+    full_name: Optional[str] = None,
+) -> str:
     now = datetime.now(timezone.utc)
-    payload = {
+    payload: dict[str, object] = {
         "sub": str(user_id),
         "role": role,
         "group_id": group_id,
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)).timestamp()),
     }
+    if email:
+        payload["email"] = email
+    if full_name:
+        payload["name"] = full_name
     return jwt.encode(payload, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
 
 
@@ -201,6 +213,60 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     payload = decode_access_token(token)
     user_id = int(payload["sub"])
     user = db.query(User).filter(User.id == user_id).first()
+    token_email = (payload.get("email") or "").lower().strip()
+    if not user and token_email:
+        user = db.query(User).filter(User.email == token_email).first()
+
+    if (
+        not user
+        and token_email
+        and os.environ.get("VERCEL")
+        and settings.DATABASE_URL.startswith("sqlite")
+    ):
+        role_claim = payload.get("role")
+        if role_claim in ("leader", "member", "customer"):
+            group = (
+                db.query(SHGGroup)
+                .filter(SHGGroup.id == int(payload.get("group_id") or 0))
+                .first()
+                or db.query(SHGGroup).order_by(SHGGroup.id.asc()).first()
+            )
+            if group:
+                full_name_claim = (payload.get("name") or token_email.split("@")[0] or "SahayakSHG User").strip()[:140]
+                user = User(
+                    group_id=group.id,
+                    email=token_email,
+                    full_name=full_name_claim,
+                    password_hash=hash_password(secrets.token_urlsafe(24)),
+                    role=role_claim,
+                    preferred_language="en",
+                    is_active=True,
+                    is_demo=False,
+                )
+                db.add(user)
+                db.flush()
+                if role_claim == "member":
+                    next_num = db.query(Member).count() + 1
+                    code = f"MEM-{next_num:03d}"
+                    while db.query(Member).filter(Member.member_code == code).first():
+                        next_num += 1
+                        code = f"MEM-{next_num:03d}"
+                    db.add(
+                        Member(
+                            group_id=group.id,
+                            user_id=user.id,
+                            member_code=code,
+                            full_name=full_name_claim,
+                            phone="Not provided",
+                            available_capacity=120,
+                            active_status=True,
+                            preferred_language="en",
+                            is_demo=False,
+                        )
+                    )
+                db.commit()
+                db.refresh(user)
+
     if not user or not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

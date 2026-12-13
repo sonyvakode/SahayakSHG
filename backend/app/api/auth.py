@@ -152,7 +152,7 @@ def bootstrap_leader(
     db.commit()
     db.refresh(leader)
 
-    token = create_access_token(leader.id, leader.role, leader.group_id)
+    token = create_access_token(leader.id, leader.role, leader.group_id, leader.email, leader.full_name)
     _set_session_cookie(request, response, token)
     return {"access_token": token, "token_type": "bearer", "user": _serialize_user(leader, db)}
 
@@ -172,7 +172,7 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
             detail="This account has been deactivated. Contact your SHG Group Leader.",
         )
 
-    token = create_access_token(user.id, user.role, user.group_id)
+    token = create_access_token(user.id, user.role, user.group_id, user.email, user.full_name)
     _set_session_cookie(request, response, token)
 
     record_audit_log(
@@ -260,7 +260,7 @@ def register_member_account(
     db.commit()
     db.refresh(user)
 
-    token = create_access_token(user.id, user.role, user.group_id)
+    token = create_access_token(user.id, user.role, user.group_id, user.email, user.full_name)
     _set_session_cookie(request, response, token)
     return {"access_token": token, "token_type": "bearer", "user": _serialize_user(user, db)}
 
@@ -319,7 +319,7 @@ def register_customer_account(
     db.commit()
     db.refresh(user)
 
-    token = create_access_token(user.id, user.role, user.group_id)
+    token = create_access_token(user.id, user.role, user.group_id, user.email, user.full_name)
     _set_session_cookie(request, response, token)
     return {"access_token": token, "token_type": "bearer", "user": _serialize_user(user, db)}
 
@@ -347,7 +347,7 @@ def firebase_auth(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="This account has been deactivated. Contact your SHG Group Leader.",
             )
-        token = create_access_token(user.id, user.role, user.group_id)
+        token = create_access_token(user.id, user.role, user.group_id, user.email, user.full_name)
         _set_session_cookie(request, response, token)
         record_audit_log(
             db,
@@ -454,7 +454,7 @@ def firebase_auth(
     db.commit()
     db.refresh(user)
 
-    token = create_access_token(user.id, user.role, user.group_id)
+    token = create_access_token(user.id, user.role, user.group_id, user.email, user.full_name)
     _set_session_cookie(request, response, token)
     return {
         "access_token": token,
@@ -620,7 +620,9 @@ def launch_interactive_demo(request: Request, response: Response, db: Session = 
     if not demo_order:
         demo_order = db.query(Order).filter(Order.group_id == demo_leader.group_id).first()
 
-    token = create_access_token(demo_leader.id, demo_leader.role, demo_leader.group_id)
+    token = create_access_token(
+        demo_leader.id, demo_leader.role, demo_leader.group_id, demo_leader.email, demo_leader.full_name
+    )
     _set_session_cookie(request, response, token)
     return {
         "access_token": token,
@@ -650,7 +652,13 @@ def reset_demo_data_endpoint(
     if was_demo_leader:
         new_demo_leader = get_demo_leader(db)
         if new_demo_leader:
-            refreshed_token = create_access_token(new_demo_leader.id, new_demo_leader.role, new_demo_leader.group_id)
+            refreshed_token = create_access_token(
+                new_demo_leader.id,
+                new_demo_leader.role,
+                new_demo_leader.group_id,
+                new_demo_leader.email,
+                new_demo_leader.full_name,
+            )
             _set_session_cookie(request, response, refreshed_token)
             refreshed_user = _serialize_user(new_demo_leader, db)
 
@@ -722,7 +730,9 @@ def switch_workspace_account(
     if not target_user:
         raise HTTPException(status_code=404, detail="Selected account is not available for switching.")
 
-    token = create_access_token(target_user.id, target_user.role, target_user.group_id)
+    token = create_access_token(
+        target_user.id, target_user.role, target_user.group_id, target_user.email, target_user.full_name
+    )
     _set_session_cookie(request, response, token)
     return {
         "access_token": token,
