@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { useQueryClient } from '@tanstack/react-query';
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { auth, googleProvider, syncFirebaseUserProfile } from '../firebase';
-import { apiRequest, registerUnauthorizedHandler, setInMemoryToken } from '../services/api';
+import { ApiError, apiRequest, registerUnauthorizedHandler, setInMemoryToken } from '../services/api';
 import type { BootstrapStatus, LanguageCode, UserProfile } from '../types';
 
 export interface GoogleLoginOptions {
@@ -18,6 +18,7 @@ interface AuthContextValue {
   authReady: boolean;
   bootstrapStatus: BootstrapStatus | null;
   backendUnavailable: boolean;
+  backendEndpointMissing: boolean;
   refreshSession: () => Promise<void>;
   login: (email: string, password: string) => Promise<UserProfile>;
   loginWithGoogle: (options?: GoogleLoginOptions) => Promise<UserProfile>;
@@ -67,8 +68,10 @@ function formatFirebaseAuthError(error: unknown): string {
         return 'Google sign-in was cancelled. Please click the button again.';
       case 'auth/popup-blocked':
         return 'Your browser blocked the Google sign-in popup. Allow popups for this site and try again.';
-      case 'auth/unauthorized-domain':
-        return 'This domain is not authorized for Google sign-in yet.';
+      case 'auth/unauthorized-domain': {
+        const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        return `Google sign-in is not yet authorized for "${host}". Add this domain under Firebase Console -> Authentication -> Settings -> Authorized domains.`;
+      }
       case 'auth/network-request-failed':
         return 'Network error during Google sign-in. Check your connection and try again.';
       case 'auth/account-exists-with-different-credential':
@@ -84,6 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [bootstrapStatus, setBootstrapStatus] = useState<BootstrapStatus | null>(null);
   const [backendUnavailable, setBackendUnavailable] = useState(false);
+  const [backendEndpointMissing, setBackendEndpointMissing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [authReady, setAuthReady] = useState(false);
   const googleAuthInFlightRef = useRef(false);
@@ -119,6 +123,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const bs = await apiRequest<BootstrapStatus>('/api/auth/bootstrap-status');
       setBootstrapStatus(bs);
       setBackendUnavailable(false);
+      setBackendEndpointMissing(false);
 
       let authenticatedUser: UserProfile | null = null;
       if (bs.initialized || bs.has_demo_data) {
@@ -144,9 +149,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       setUser(authenticatedUser);
-    } catch {
+    } catch (err) {
       setBootstrapStatus(null);
       setBackendUnavailable(true);
+      setBackendEndpointMissing(err instanceof ApiError && err.status === 404);
     } finally {
       setLoading(false);
     }
@@ -315,6 +321,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         authReady,
         bootstrapStatus,
         backendUnavailable,
+        backendEndpointMissing,
         refreshSession,
         login,
         loginWithGoogle,

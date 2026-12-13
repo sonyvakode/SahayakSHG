@@ -53,6 +53,7 @@ export function LoginPage() {
   const {
     bootstrapStatus,
     backendUnavailable,
+    backendEndpointMissing,
     refreshSession,
     login,
     loginWithGoogle,
@@ -89,13 +90,13 @@ export function LoginPage() {
     role === 'leader' ? '/dashboard' : role === 'customer' ? '/customer' : '/member-portal';
 
   useEffect(() => {
-    if (backendUnavailable) {
+    if (backendUnavailable && !backendEndpointMissing) {
       const timer = setTimeout(() => {
         void refreshSession();
       }, 2500);
       return () => clearTimeout(timer);
     }
-  }, [backendUnavailable, refreshSession]);
+  }, [backendUnavailable, backendEndpointMissing, refreshSession]);
 
   const loginForm = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -280,8 +281,12 @@ export function LoginPage() {
             <div className="mb-4 space-y-2">
               <AlertBanner
                 tone="warning"
-                title="Connecting to Backend API"
-                message="The FastAPI service is starting up. Retrying automatically..."
+                title={backendEndpointMissing ? 'Backend API Not Connected' : 'Connecting to Backend API'}
+                message={
+                  backendEndpointMissing
+                    ? 'The FastAPI /api backend is not responding on this domain. Redeploy with Vercel Python functions (vercel.json + api/index.py) or set VITE_API_BASE_URL.'
+                    : 'The FastAPI service is starting up. Retrying automatically...'
+                }
               />
               <button
                 type="button"
@@ -304,7 +309,7 @@ export function LoginPage() {
             <div className="space-y-4">
               <button
                 type="button"
-                disabled={googleLoading || backendUnavailable}
+                disabled={googleLoading}
                 onClick={() => void handleGoogleSignIn('auto')}
                 className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-[#18221D] bg-white hover:bg-[#F5F7F5] border border-[#DCE3DC] rounded-md transition-colors flex items-center justify-center gap-2.5 disabled:opacity-60"
               >
@@ -448,7 +453,7 @@ export function LoginPage() {
 
               <button
                 type="button"
-                disabled={googleLoading || backendUnavailable}
+                disabled={googleLoading}
                 onClick={() => void handleGoogleSignIn(createType)}
                 className="w-full min-h-[42px] py-2 px-4 text-xs font-semibold text-[#18221D] bg-white hover:bg-[#F5F7F5] border border-[#DCE3DC] rounded-md transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
               >

@@ -1,3 +1,4 @@
+import threading
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,25 +22,39 @@ from backend.app.services.seed_service import (
     seed_demo_dataset,
 )
 
+_bootstrap_lock = threading.Lock()
+_bootstrapped = False
+
+
+def _ensure_bootstrapped() -> None:
+    global _bootstrapped
+    if _bootstrapped:
+        return
+    with _bootstrap_lock:
+        if _bootstrapped:
+            return
+        init_db()
+        db = SessionLocal()
+        try:
+            grp = get_demo_group(db)
+            if not grp:
+                seed_demo_dataset(db)
+            else:
+                sunita = db.query(Member).filter(Member.group_id == grp.id, Member.full_name == "Sunita Sharma").first()
+                sunita_skills = sorted([link.skill.name for link in sunita.skill_links if link.skill]) if sunita else []
+                has_legacy_order = db.query(Order).filter(Order.group_id == grp.id, Order.order_code == "ORD-DEMO-001").first()
+                if has_legacy_order or sunita_skills != ["Finishing", "Stitching"]:
+                    reset_demo_dataset(db)
+                else:
+                    ensure_catalog_and_customer_seed(db, grp)
+            _bootstrapped = True
+        finally:
+            db.close()
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    init_db()
-    db = SessionLocal()
-    try:
-        grp = get_demo_group(db)
-        if not grp:
-            seed_demo_dataset(db)
-        else:
-            sunita = db.query(Member).filter(Member.group_id == grp.id, Member.full_name == "Sunita Sharma").first()
-            sunita_skills = sorted([link.skill.name for link in sunita.skill_links if link.skill]) if sunita else []
-            has_legacy_order = db.query(Order).filter(Order.group_id == grp.id, Order.order_code == "ORD-DEMO-001").first()
-            if has_legacy_order or sunita_skills != ["Finishing", "Stitching"]:
-                reset_demo_dataset(db)
-            else:
-                ensure_catalog_and_customer_seed(db, grp)
-    finally:
-        db.close()
+    _ensure_bootstrapped()
     yield
 
 
@@ -63,6 +78,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def ensure_serverless_bootstrap(request: Request, call_next):
+    if not _bootstrapped:
+        _ensure_bootstrapped()
+    return await call_next(request)
 
 
 @app.exception_handler(SQLAlchemyError)

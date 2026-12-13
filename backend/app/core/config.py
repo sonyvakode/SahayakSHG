@@ -24,6 +24,17 @@ def _load_firebase_project_id() -> str | None:
     return None
 
 
+def _resolve_database_url() -> str:
+    explicit = (os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL") or "").strip()
+    if explicit:
+        if explicit.startswith("postgres://"):
+            return explicit.replace("postgres://", "postgresql+psycopg://", 1)
+        return explicit
+    if os.environ.get("VERCEL"):
+        return "sqlite:////tmp/sahayakshg.db"
+    return f"sqlite:///{(PROJECT_ROOT / 'backend' / 'sahayakshg.db').as_posix()}"
+
+
 # Ephemeral runtime fallback if JWT_SECRET is not provided in environment
 _RUNTIME_JWT_FALLBACK = secrets.token_urlsafe(48)
 
@@ -32,10 +43,7 @@ class Settings:
     PROJECT_NAME: str = "SahayakSHG API"
     API_V1_PREFIX: str = "/api"
 
-    DATABASE_URL: str = os.environ.get(
-        "DATABASE_URL",
-        f"sqlite:///{(PROJECT_ROOT / 'backend' / 'sahayakshg.db').as_posix()}",
-    )
+    DATABASE_URL: str = _resolve_database_url()
 
     GEMINI_API_KEY: str | None = os.environ.get("GEMINI_API_KEY") or None
     GEMINI_MODEL: str = "gemini-4-hydrogen"
@@ -57,12 +65,22 @@ class Settings:
         origins = [o.strip() for o in raw.split(",") if o.strip()]
         if self.APP_URL and self.APP_URL not in origins:
             origins.append(self.APP_URL)
+        vercel_url = (os.environ.get("VERCEL_URL") or "").strip()
+        if vercel_url:
+            full_vercel = vercel_url if vercel_url.startswith("http") else f"https://{vercel_url}"
+            if full_vercel not in origins:
+                origins.append(full_vercel)
         return origins
 
     @property
     def upload_dir(self) -> Path:
         raw_dir = os.environ.get("UPLOAD_DIR")
-        p = Path(raw_dir) if raw_dir else (PROJECT_ROOT / "backend" / "uploads")
+        if raw_dir:
+            p = Path(raw_dir)
+        elif os.environ.get("VERCEL"):
+            p = Path("/tmp/sahayakshg_uploads")
+        else:
+            p = PROJECT_ROOT / "backend" / "uploads"
         if not p.is_absolute():
             p = PROJECT_ROOT / p
         p.mkdir(parents=True, exist_ok=True)

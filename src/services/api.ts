@@ -1,3 +1,12 @@
+const API_BASE = ((import.meta.env?.VITE_API_BASE_URL as string | undefined) || '').replace(/\/+$/, '');
+
+export function resolveApiUrl(path: string): string {
+  if (API_BASE && path.startsWith('/')) {
+    return `${API_BASE}${path}`;
+  }
+  return path;
+}
+
 // In-memory auth token store (never written to localStorage or sessionStorage)
 let inMemoryAccessToken: string | null = null;
 let unauthorizedHandler: (() => void) | null = null;
@@ -35,13 +44,13 @@ export async function apiRequest<T>(
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(resolveApiUrl(path), {
     ...options,
     headers,
     credentials: 'include',
   });
 
-  if (res.status === 401 && !path.includes('/auth/login') && !path.includes('/auth/me')) {
+  if (res.status === 401 && !path.includes('/auth/login') && !path.includes('/auth/me') && !path.includes('/auth/firebase')) {
     inMemoryAccessToken = null;
     if (unauthorizedHandler) {
       unauthorizedHandler();
@@ -49,6 +58,10 @@ export async function apiRequest<T>(
   }
 
   const contentType = res.headers.get('content-type') || '';
+  if (contentType.includes('text/html')) {
+    throw new ApiError('Backend API endpoint is not deployed at this origin.', res.status === 200 ? 404 : res.status);
+  }
+
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     if (contentType.includes('application/json')) {
@@ -78,7 +91,7 @@ export async function downloadAuthenticatedCsv(url: string, filename: string): P
   if (inMemoryAccessToken) {
     headers.set('Authorization', `Bearer ${inMemoryAccessToken}`);
   }
-  const res = await fetch(url, { headers, credentials: 'include' });
+  const res = await fetch(resolveApiUrl(url), { headers, credentials: 'include' });
   if (!res.ok) {
     throw new ApiError('Failed to export CSV report.', res.status);
   }
