@@ -57,6 +57,14 @@ class RegisterCustomerRequest(BaseModel):
     preferred_language: LanguageCode = "en"
 
 
+class FirebaseAuthRequest(BaseModel):
+    id_token: str = Field(min_length=20, max_length=16384)
+    account_type: Literal["auto", "member", "customer", "leader"] = "auto"
+    organization_name: Optional[str] = Field(default=None, max_length=160)
+    phone: Optional[str] = Field(default=None, max_length=30)
+    preferred_language: LanguageCode = "en"
+
+
 class ChangePasswordRequest(BaseModel):
     current_password: str = Field(min_length=1, max_length=128)
     new_password: str = Field(min_length=8, max_length=128)

@@ -1,15 +1,26 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import { auth, googleProvider, syncFirebaseUserProfile } from '../firebase';
 import { apiRequest, registerUnauthorizedHandler, setInMemoryToken } from '../services/api';
 import type { BootstrapStatus, LanguageCode, UserProfile } from '../types';
+
+export interface GoogleLoginOptions {
+  accountType?: 'auto' | 'member' | 'customer' | 'leader';
+  organization_name?: string;
+  phone?: string;
+  preferred_language?: LanguageCode;
+}
 
 interface AuthContextValue {
   user: UserProfile | null;
   loading: boolean;
+  authReady: boolean;
   bootstrapStatus: BootstrapStatus | null;
   backendUnavailable: boolean;
   refreshSession: () => Promise<void>;
   login: (email: string, password: string) => Promise<UserProfile>;
+  loginWithGoogle: (options?: GoogleLoginOptions) => Promise<UserProfile>;
   logout: () => Promise<void>;
   bootstrapLeader: (payload: {
     group_name: string;
@@ -46,37 +57,100 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function formatFirebaseAuthError(error: unknown): string {
+  if (error && typeof error === 'object' && 'code' in error) {
+    const code = String((error as { code?: unknown }).code || '');
+    switch (code) {
+      case 'auth/popup-closed-by-user':
+        return 'Google sign-in popup was closed before finishing. Please try again.';
+      case 'auth/cancelled-popup-request':
+        return 'Google sign-in was cancelled. Please click the button again.';
+      case 'auth/popup-blocked':
+        return 'Your browser blocked the Google sign-in popup. Allow popups for this site and try again.';
+      case 'auth/unauthorized-domain':
+        return 'This domain is not authorized for Google sign-in yet.';
+      case 'auth/network-request-failed':
+        return 'Network error during Google sign-in. Check your connection and try again.';
+      case 'auth/account-exists-with-different-credential':
+        return 'An account already exists with this email using a different sign-in method.';
+      default:
+        break;
+    }
+  }
+  return error instanceof Error ? error.message : 'Google sign-in failed. Please try again.';
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [bootstrapStatus, setBootstrapStatus] = useState<BootstrapStatus | null>(null);
   const [backendUnavailable, setBackendUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [authReady, setAuthReady] = useState(false);
+  const googleAuthInFlightRef = useRef(false);
   const queryClient = useQueryClient();
+
+  const exchangeFirebaseToken = useCallback(
+    async (idToken: string, options?: GoogleLoginOptions): Promise<UserProfile> => {
+      const res = await apiRequest<{ access_token: string; user: UserProfile; created?: boolean }>(
+        '/api/auth/firebase',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            id_token: idToken,
+            account_type: options?.accountType ?? 'auto',
+            organization_name: options?.organization_name || undefined,
+            phone: options?.phone || undefined,
+            preferred_language: options?.preferred_language ?? 'en',
+          }),
+        },
+      );
+      setInMemoryToken(res.access_token);
+      setUser(res.user);
+      setBackendUnavailable(false);
+      return res.user;
+    },
+    [],
+  );
 
   const refreshSession = useCallback(async () => {
     setLoading(true);
     try {
+      await auth.authStateReady();
       const bs = await apiRequest<BootstrapStatus>('/api/auth/bootstrap-status');
       setBootstrapStatus(bs);
       setBackendUnavailable(false);
+
+      let authenticatedUser: UserProfile | null = null;
       if (bs.initialized || bs.has_demo_data) {
         try {
-          const me = await apiRequest<UserProfile>('/api/auth/me');
-          setUser(me);
+          authenticatedUser = await apiRequest<UserProfile>('/api/auth/me');
         } catch {
-          setUser(null);
+          authenticatedUser = null;
+        }
+      }
+
+      if (!authenticatedUser && auth.currentUser?.emailVerified && !googleAuthInFlightRef.current) {
+        try {
+          const idToken = await auth.currentUser.getIdToken();
+          authenticatedUser = await exchangeFirebaseToken(idToken, { accountType: 'auto' });
+          const refreshedBs = await apiRequest<BootstrapStatus>('/api/auth/bootstrap-status');
+          setBootstrapStatus(refreshedBs);
+        } catch {
+          authenticatedUser = null;
           setInMemoryToken(null);
         }
-      } else {
-        setUser(null);
+      } else if (!authenticatedUser) {
+        setInMemoryToken(null);
       }
+
+      setUser(authenticatedUser);
     } catch {
       setBootstrapStatus(null);
       setBackendUnavailable(true);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [exchangeFirebaseToken]);
 
   useEffect(() => {
     registerUnauthorizedHandler(() => {
@@ -84,7 +158,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setInMemoryToken(null);
       queryClient.clear();
     });
-    refreshSession();
+
+    const unsubscribe = onAuthStateChanged(auth, () => {
+      setAuthReady(true);
+    });
+
+    void refreshSession();
+    return () => unsubscribe();
   }, [refreshSession, queryClient]);
 
   const login = async (email: string, password: string): Promise<UserProfile> => {
@@ -99,11 +179,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return res.user;
   };
 
+  const loginWithGoogle = async (options?: GoogleLoginOptions): Promise<UserProfile> => {
+    googleAuthInFlightRef.current = true;
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      const idToken = await cred.user.getIdToken();
+      const profile = await exchangeFirebaseToken(idToken, options);
+      try {
+        await syncFirebaseUserProfile(profile);
+      } catch (firestoreErr) {
+        console.warn('Firestore profile sync warning:', firestoreErr);
+      }
+      const bs = await apiRequest<BootstrapStatus>('/api/auth/bootstrap-status');
+      setBootstrapStatus(bs);
+      queryClient.clear();
+      return profile;
+    } catch (error) {
+      throw new Error(formatFirebaseAuthError(error));
+    } finally {
+      googleAuthInFlightRef.current = false;
+    }
+  };
+
   const logout = async () => {
     try {
       await apiRequest('/api/auth/logout', { method: 'POST' });
     } catch {
       // ignore network error during logout
+    }
+    try {
+      await signOut(auth);
+    } catch {
+      // ignore Firebase sign-out error
     }
     setInMemoryToken(null);
     setUser(null);
@@ -205,10 +312,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         loading,
+        authReady,
         bootstrapStatus,
         backendUnavailable,
         refreshSession,
         login,
+        loginWithGoogle,
         logout,
         bootstrapLeader,
         registerMember,

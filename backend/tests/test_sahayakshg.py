@@ -857,6 +857,119 @@ def test_customer_catalog_rbac_quotation_accept_dispatch_and_privacy(client: Tes
     assert c2_orders.json() == []
 
 
+def test_firebase_google_auth_verification_and_rbac(client: TestClient, monkeypatch):
+    from fastapi import HTTPException
+    from backend.app.api import auth as auth_api
 
+    # 1. Invalid / malformed Firebase ID token must fail cleanly with 401
+    bad_res = client.post("/api/auth/firebase", json={"id_token": "invalid.token.value_1234567890"})
+    assert bad_res.status_code == 401
 
+    # 2. Unverified Google email must be rejected with 403
+    monkeypatch.setattr(
+        auth_api,
+        "verify_firebase_id_token",
+        lambda _tok: {"sub": "uid-unverified", "email": "unverified@example.org", "email_verified": False},
+    )
+    unverified_res = client.post(
+        "/api/auth/firebase",
+        json={"id_token": "mock-valid-firebase-token-1234567890", "account_type": "member"},
+    )
+    assert unverified_res.status_code == 403
+
+    # 3. Project admin email on fresh workspace gets leader role safely
+    monkeypatch.setattr(
+        auth_api,
+        "verify_firebase_id_token",
+        lambda _tok: {
+            "sub": "uid-admin-1",
+            "email": "sonyvakode648@gmail.com",
+            "email_verified": True,
+            "name": "Sony Vakode",
+        },
+    )
+    admin_res = client.post(
+        "/api/auth/firebase",
+        json={"id_token": "mock-valid-firebase-token-1234567890", "account_type": "auto"},
+    )
+    assert admin_res.status_code == 200
+    assert admin_res.json()["created"] is True
+    assert admin_res.json()["user"]["role"] == "leader"
+
+    # Re-authenticating returns same leader account with created=False
+    admin_relogin = client.post(
+        "/api/auth/firebase",
+        json={"id_token": "mock-valid-firebase-token-1234567890", "account_type": "auto"},
+    )
+    assert admin_relogin.status_code == 200
+    assert admin_relogin.json()["created"] is False
+    assert admin_relogin.json()["user"]["role"] == "leader"
+
+    # 4. Subsequent user cannot escalate to leader when a leader/real user exists
+    monkeypatch.setattr(
+        auth_api,
+        "verify_firebase_id_token",
+        lambda _tok: {
+            "sub": "uid-other-user",
+            "email": "artisan.maya@example.org",
+            "email_verified": True,
+            "name": "Maya Devi",
+        },
+    )
+    blocked_leader = client.post(
+        "/api/auth/firebase",
+        json={"id_token": "mock-valid-firebase-token-1234567890", "account_type": "leader"},
+    )
+    assert blocked_leader.status_code == 403
+
+    # 5. Verified user registers cleanly as member and accesses /api/auth/me
+    member_res = client.post(
+        "/api/auth/firebase",
+        json={"id_token": "mock-valid-firebase-token-1234567890", "account_type": "member"},
+    )
+    assert member_res.status_code == 200
+    assert member_res.json()["created"] is True
+    assert member_res.json()["user"]["role"] == "member"
+    assert member_res.json()["user"]["member_code"].startswith("MEM-")
+
+    me_res = client.get(
+        "/api/auth/me",
+        headers={"Authorization": f"Bearer {member_res.json()['access_token']}"},
+    )
+    assert me_res.status_code == 200
+    assert me_res.json()["email"] == "artisan.maya@example.org"
+
+    # 6. Verified buyer registers cleanly as customer
+    monkeypatch.setattr(
+        auth_api,
+        "verify_firebase_id_token",
+        lambda _tok: {
+            "sub": "uid-buyer-1",
+            "email": "buyer.rohan@example.org",
+            "email_verified": True,
+            "name": "Rohan Kapoor",
+        },
+    )
+    cust_res = client.post(
+        "/api/auth/firebase",
+        json={
+            "id_token": "mock-valid-firebase-token-1234567890",
+            "account_type": "customer",
+            "organization_name": "Organic Looms Co",
+        },
+    )
+    assert cust_res.status_code == 200
+    assert cust_res.json()["user"]["role"] == "customer"
+    assert cust_res.json()["user"]["organization_name"] == "Organic Looms Co"
+    assert cust_res.json()["user"]["member_id"] is None
+
+    # Restore real exception test sanity
+    def _raise_401(_tok):
+        raise HTTPException(status_code=401, detail="Expired token")
+
+    monkeypatch.setattr(auth_api, "verify_firebase_id_token", _raise_401)
+    assert (
+        client.post("/api/auth/firebase", json={"id_token": "expired-token-1234567890"}).status_code
+        == 401
+    )
 

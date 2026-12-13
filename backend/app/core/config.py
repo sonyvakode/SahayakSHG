@@ -1,3 +1,4 @@
+import json
 import os
 import secrets
 from pathlib import Path
@@ -5,6 +6,23 @@ from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 load_dotenv(PROJECT_ROOT / ".env", override=False)
+
+
+def _load_firebase_project_id() -> str | None:
+    env_pid = (os.environ.get("FIREBASE_PROJECT_ID") or "").strip()
+    if env_pid and env_pid != "remixed-project-id":
+        return env_pid
+    cfg_path = PROJECT_ROOT / "firebase-applet-config.json"
+    if cfg_path.exists():
+        try:
+            data = json.loads(cfg_path.read_text(encoding="utf-8"))
+            pid = (data.get("projectId") or "").strip()
+            if pid and pid != "remixed-project-id":
+                return pid
+        except Exception:
+            pass
+    return None
+
 
 # Ephemeral runtime fallback if JWT_SECRET is not provided in environment
 _RUNTIME_JWT_FALLBACK = secrets.token_urlsafe(48)
@@ -21,6 +39,8 @@ class Settings:
 
     GEMINI_API_KEY: str | None = os.environ.get("GEMINI_API_KEY") or None
     GEMINI_MODEL: str = "gemini-4-hydrogen"
+
+    FIREBASE_PROJECT_ID: str | None = _load_firebase_project_id()
 
     JWT_SECRET: str = os.environ.get("JWT_SECRET") or _RUNTIME_JWT_FALLBACK
     JWT_ALGORITHM: str = "HS256"

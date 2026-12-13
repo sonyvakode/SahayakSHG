@@ -1,3 +1,5 @@
+import secrets
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
@@ -10,12 +12,14 @@ from backend.app.core.security import (
     hash_password,
     require_internal_user,
     require_leader,
+    verify_firebase_id_token,
     verify_password,
 )
 from backend.app.models.entities import Member, Order, SHGGroup, User
 from backend.app.schemas.schemas import (
     BootstrapLeaderRequest,
     ChangePasswordRequest,
+    FirebaseAuthRequest,
     GroupSettingsUpdate,
     LoginRequest,
     RegisterCustomerRequest,
@@ -191,14 +195,17 @@ def register_member_account(
     response: Response,
     db: Session = Depends(get_db),
 ):
-    """Creates a member account inside the active non-demo SHG group (never elevates to leader)."""
+    """Creates a member account inside the active SHG group (never elevates to leader)."""
     group = db.query(SHGGroup).filter(SHGGroup.is_demo.is_(False)).order_by(SHGGroup.id.asc()).first()
     if not group:
         group = db.query(SHGGroup).order_by(SHGGroup.id.asc()).first()
     if not group:
+        seed_demo_dataset(db)
+        group = db.query(SHGGroup).order_by(SHGGroup.id.asc()).first()
+    if not group:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No SHG group has been created yet. Use First-Time Group Setup to register the SHG group and leader first.",
+            detail="No SHG group is available yet.",
         )
 
     email = payload.email.lower().strip()
@@ -270,6 +277,9 @@ def register_customer_account(
     if not group:
         group = db.query(SHGGroup).order_by(SHGGroup.id.asc()).first()
     if not group:
+        seed_demo_dataset(db)
+        group = db.query(SHGGroup).order_by(SHGGroup.id.asc()).first()
+    if not group:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="No SHG group is available yet.",
@@ -312,6 +322,146 @@ def register_customer_account(
     token = create_access_token(user.id, user.role, user.group_id)
     _set_session_cookie(request, response, token)
     return {"access_token": token, "token_type": "bearer", "user": _serialize_user(user, db)}
+
+
+@router.post("/auth/firebase")
+def firebase_auth(
+    payload: FirebaseAuthRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    """Verifies a Firebase Google ID token and signs in or registers the user in SahayakSHG."""
+    claims = verify_firebase_id_token(payload.id_token)
+    email = (claims.get("email") or "").lower().strip()
+    if not email or claims.get("email_verified") is not True:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="A verified Google email address is required to sign in.",
+        )
+
+    user = db.query(User).filter(User.email == email).first()
+    if user:
+        if not user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="This account has been deactivated. Contact your SHG Group Leader.",
+            )
+        token = create_access_token(user.id, user.role, user.group_id)
+        _set_session_cookie(request, response, token)
+        record_audit_log(
+            db,
+            group_id=user.group_id,
+            user=user,
+            action="user_login_firebase",
+            entity_type="user",
+            entity_id=user.id,
+            metadata={"role": user.role},
+        )
+        db.commit()
+        return {
+            "access_token": token,
+            "token_type": "bearer",
+            "user": _serialize_user(user, db),
+            "created": False,
+        }
+
+    group = db.query(SHGGroup).filter(SHGGroup.is_demo.is_(False)).order_by(SHGGroup.id.asc()).first()
+    if not group:
+        group = db.query(SHGGroup).order_by(SHGGroup.id.asc()).first()
+    if not group:
+        seed_demo_dataset(db)
+        group = db.query(SHGGroup).order_by(SHGGroup.id.asc()).first()
+    if not group:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No SHG group is available yet.",
+        )
+
+    real_user_count = db.query(User).filter(User.is_demo.is_(False)).count()
+    has_real_leader = (
+        db.query(User).filter(User.is_demo.is_(False), User.role == "leader").count() > 0
+    )
+
+    if payload.account_type == "customer":
+        target_role = "customer"
+    elif (
+        email == "sonyvakode648@gmail.com"
+        and payload.account_type in ("auto", "leader")
+        and not has_real_leader
+    ):
+        target_role = "leader"
+    elif payload.account_type == "leader":
+        if real_user_count == 0:
+            target_role = "leader"
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="An SHG Group Leader already exists. Please sign in or create an SHG Member or Customer account.",
+            )
+    else:
+        target_role = "member"
+
+    raw_name = (claims.get("name") or email.split("@")[0] or "SahayakSHG User").strip()
+    full_name = raw_name[:140] or "SahayakSHG User"
+    phone_clean = (payload.phone or "").strip()[:30] or None
+    org_clean = (payload.organization_name or "").strip()[:160] or None
+
+    user = User(
+        group_id=group.id,
+        email=email,
+        phone=phone_clean,
+        full_name=full_name,
+        organization_name=org_clean if target_role == "customer" else None,
+        password_hash=hash_password(secrets.token_urlsafe(32)),
+        role=target_role,
+        preferred_language=payload.preferred_language,
+        is_active=True,
+        is_demo=False,
+    )
+    db.add(user)
+    db.flush()
+
+    if target_role == "member":
+        next_num = db.query(Member).count() + 1
+        code = f"MEM-{next_num:03d}"
+        while db.query(Member).filter(Member.member_code == code).first():
+            next_num += 1
+            code = f"MEM-{next_num:03d}"
+        member = Member(
+            group_id=group.id,
+            user_id=user.id,
+            member_code=code,
+            full_name=full_name,
+            phone=phone_clean or "Not provided",
+            available_capacity=120,
+            active_status=True,
+            preferred_language=payload.preferred_language,
+            is_demo=False,
+        )
+        db.add(member)
+        db.flush()
+
+    record_audit_log(
+        db,
+        group_id=group.id,
+        user=user,
+        action="user_registered_firebase",
+        entity_type="user",
+        entity_id=user.id,
+        new_state={"email": email, "role": target_role},
+    )
+    db.commit()
+    db.refresh(user)
+
+    token = create_access_token(user.id, user.role, user.group_id)
+    _set_session_cookie(request, response, token)
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "user": _serialize_user(user, db),
+        "created": True,
+    }
 
 
 @router.post("/auth/logout")

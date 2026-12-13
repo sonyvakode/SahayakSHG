@@ -1,10 +1,14 @@
+import re
+import threading
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 import bcrypt
+import httpx
 import jwt
+from cryptography.x509 import load_pem_x509_certificate
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
@@ -13,6 +17,109 @@ from backend.app.core.database import get_db
 from backend.app.models.entities import User
 
 SESSION_COOKIE_NAME = "sahayakshg_session"
+_GOOGLE_CERTS_URL = "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com"
+_certs_lock = threading.Lock()
+_certs_cache: dict[str, object] = {"certs": {}, "expires_at": 0.0}
+
+
+def _fetch_google_x509_certs(force_refresh: bool = False) -> dict[str, str]:
+    now = time.monotonic()
+    with _certs_lock:
+        cached_certs = _certs_cache["certs"]
+        expires_at = float(_certs_cache["expires_at"])
+        if not force_refresh and isinstance(cached_certs, dict) and cached_certs and now < expires_at:
+            return cached_certs
+
+        try:
+            resp = httpx.get(_GOOGLE_CERTS_URL, timeout=8.0)
+            resp.raise_for_status()
+            certs = resp.json()
+            if not isinstance(certs, dict) or not certs:
+                raise ValueError("Empty certificate map from Google.")
+        except Exception:
+            if isinstance(cached_certs, dict) and cached_certs:
+                return cached_certs
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Unable to verify Firebase credentials right now. Please try again.",
+            )
+
+        max_age = 300
+        cc = resp.headers.get("Cache-Control", "")
+        m = re.search(r"max-age=(\d+)", cc)
+        if m:
+            max_age = max(60, int(m.group(1)))
+
+        _certs_cache["certs"] = certs
+        _certs_cache["expires_at"] = now + max_age
+        return certs
+
+
+def verify_firebase_id_token(id_token: str) -> dict:
+    project_id = settings.FIREBASE_PROJECT_ID
+    if not project_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Firebase authentication is not configured on this server.",
+        )
+
+    try:
+        header = jwt.get_unverified_header(id_token)
+    except jwt.InvalidTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Firebase authentication token.",
+        )
+
+    kid = header.get("kid")
+    if not kid or not isinstance(kid, str):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing key identifier in Firebase token.",
+        )
+
+    certs = _fetch_google_x509_certs(force_refresh=False)
+    cert_pem = certs.get(kid)
+    if not cert_pem:
+        certs = _fetch_google_x509_certs(force_refresh=True)
+        cert_pem = certs.get(kid)
+
+    if not cert_pem:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unrecognized Firebase signing key.",
+        )
+
+    try:
+        cert_obj = load_pem_x509_certificate(cert_pem.encode("utf-8"))
+        public_key = cert_obj.public_key()
+        claims = jwt.decode(
+            id_token,
+            key=public_key,
+            algorithms=["RS256"],
+            audience=project_id,
+            issuer=f"https://securetoken.google.com/{project_id}",
+            leeway=30,
+            options={"require": ["exp", "iat", "sub", "aud", "iss"]},
+        )
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Your Google sign-in session expired. Please sign in again.",
+        )
+    except jwt.InvalidTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Firebase authentication token.",
+        )
+
+    sub = claims.get("sub")
+    if not isinstance(sub, str) or not sub.strip() or len(sub) > 128:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid subject in Firebase authentication token.",
+        )
+    return claims
 
 
 def hash_password(password: str) -> str:

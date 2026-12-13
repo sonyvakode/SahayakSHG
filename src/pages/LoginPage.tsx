@@ -55,6 +55,7 @@ export function LoginPage() {
     backendUnavailable,
     refreshSession,
     login,
+    loginWithGoogle,
     bootstrapLeader,
     registerMember,
     registerCustomer,
@@ -65,6 +66,7 @@ export function LoginPage() {
   const [searchParams] = useSearchParams();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [openingWorkspace, setOpeningWorkspace] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [switchingUserId, setSwitchingUserId] = useState<number | null>(null);
 
   const { data: workspaceAccounts } = useQuery({
@@ -76,9 +78,11 @@ export function LoginPage() {
 
   const isInitialized = bootstrapStatus?.initialized ?? false;
   const initialTab = searchParams.get('tab');
-  const [mode, setMode] = useState<'login' | 'create'>(initialTab === 'customer' ? 'create' : 'login');
-  const [createType, setCreateType] = useState<'member' | 'customer'>(
-    initialTab === 'customer' ? 'customer' : 'member'
+  const [mode, setMode] = useState<'login' | 'create'>(
+    initialTab === 'customer' || initialTab === 'create' || initialTab === 'member' ? 'create' : 'login',
+  );
+  const [createType, setCreateType] = useState<'member' | 'customer' | 'leader'>(
+    initialTab === 'customer' ? 'customer' : 'member',
   );
 
   const getRoleDestination = (role: string) =>
@@ -185,6 +189,19 @@ export function LoginPage() {
     }
   };
 
+  const handleGoogleSignIn = async (accountType: 'auto' | 'member' | 'customer' | 'leader') => {
+    setErrorMsg(null);
+    setGoogleLoading(true);
+    try {
+      const signedInUser = await loginWithGoogle({ accountType });
+      navigate(getRoleDestination(signedInUser.role));
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Google sign-in failed.');
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
   const handleOpenSakhiWorkspace = async () => {
     setErrorMsg(null);
     setOpeningWorkspace(true);
@@ -284,328 +301,442 @@ export function LoginPage() {
           )}
 
           {mode === 'login' ? (
-            <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#18221D]">
-                <Lock className="w-4 h-4 text-[#0F5C52]" />
-                <span>Sign In to Your Account</span>
-              </div>
-
-              <div>
-                <label htmlFor="login-email" className="block text-xs font-medium text-[#18221D] mb-1">
-                  Email Address
-                </label>
-                <input
-                  id="login-email"
-                  type="email"
-                  autoComplete="email"
-                  {...loginForm.register('email')}
-                  placeholder="name@example.org"
-                  className="w-full min-h-[44px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
-                />
-                {loginForm.formState.errors.email && (
-                  <p className="mt-1 text-xs text-[#B91C1C]">{loginForm.formState.errors.email.message}</p>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="login-password" className="block text-xs font-medium text-[#18221D] mb-1">
-                  Password
-                </label>
-                <input
-                  id="login-password"
-                  type="password"
-                  autoComplete="current-password"
-                  {...loginForm.register('password')}
-                  className="w-full min-h-[44px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
-                />
-                {loginForm.formState.errors.password && (
-                  <p className="mt-1 text-xs text-[#B91C1C]">{loginForm.formState.errors.password.message}</p>
-                )}
-              </div>
-
+            <div className="space-y-4">
               <button
-                type="submit"
-                disabled={loginForm.formState.isSubmitting}
-                className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md transition-colors disabled:opacity-60"
+                type="button"
+                disabled={googleLoading || backendUnavailable}
+                onClick={() => void handleGoogleSignIn('auto')}
+                className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-[#18221D] bg-white hover:bg-[#F5F7F5] border border-[#DCE3DC] rounded-md transition-colors flex items-center justify-center gap-2.5 disabled:opacity-60"
               >
-                {loginForm.formState.isSubmitting ? 'Signing In...' : 'Sign In'}
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="#4285F4"
+                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                  />
+                </svg>
+                <span>{googleLoading ? 'Signing in with Google...' : 'Continue with Google'}</span>
               </button>
-            </form>
-          ) : createType === 'customer' ? (
-            <form onSubmit={customerForm.handleSubmit(onCustomerRegisterSubmit)} className="space-y-4">
-              <div className="flex items-center justify-between gap-2">
+
+              <div className="relative flex items-center py-1">
+                <div className="flex-grow border-t border-[#E5ECE6]" />
+                <span className="mx-3 text-[11px] font-medium text-[#526058]">or sign in with email</span>
+                <div className="flex-grow border-t border-[#E5ECE6]" />
+              </div>
+
+              <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#18221D]">
-                  <ShoppingBag className="w-4 h-4 text-[#0F5C52]" />
-                  <span>Create Customer / Buyer Account</span>
+                  <Lock className="w-4 h-4 text-[#0F5C52]" />
+                  <span>Sign In to Your Account</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setCreateType('member')}
-                  className="text-[11px] font-semibold text-[#0F5C52] hover:underline"
-                >
-                  {isInitialized ? 'Register as SHG Member' : 'Setup SHG Group'}
-                </button>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#18221D] mb-1">Full Name *</label>
+                  <label htmlFor="login-email" className="block text-xs font-medium text-[#18221D] mb-1">
+                    Email Address
+                  </label>
                   <input
-                    {...customerForm.register('full_name')}
-                    placeholder="e.g., Priya Nair"
-                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
-                  />
-                  {customerForm.formState.errors.full_name && (
-                    <p className="mt-1 text-xs text-[#B91C1C]">{customerForm.formState.errors.full_name.message}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#18221D] mb-1">Organization / Store</label>
-                  <input
-                    {...customerForm.register('organization_name')}
-                    placeholder="e.g., Green Craft Retail"
-                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[#18221D] mb-1">Phone Number *</label>
-                  <input
-                    {...customerForm.register('phone')}
-                    placeholder="e.g., 9876543210"
-                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
-                  />
-                  {customerForm.formState.errors.phone && (
-                    <p className="mt-1 text-xs text-[#B91C1C]">{customerForm.formState.errors.phone.message}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#18221D] mb-1">Email Address *</label>
-                  <input
+                    id="login-email"
                     type="email"
-                    {...customerForm.register('email')}
-                    placeholder="buyer@company.org"
-                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
-                  />
-                  {customerForm.formState.errors.email && (
-                    <p className="mt-1 text-xs text-[#B91C1C]">{customerForm.formState.errors.email.message}</p>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[#18221D] mb-1">Password (min 8 chars) *</label>
-                <input
-                  type="password"
-                  {...customerForm.register('password')}
-                  className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
-                />
-                {customerForm.formState.errors.password && (
-                  <p className="mt-1 text-xs text-[#B91C1C]">{customerForm.formState.errors.password.message}</p>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                disabled={customerForm.formState.isSubmitting}
-                className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md transition-colors disabled:opacity-60"
-              >
-                {customerForm.formState.isSubmitting ? 'Creating Buyer Account...' : 'Create Buyer Account & Continue'}
-              </button>
-            </form>
-          ) : !isInitialized ? (
-            <form onSubmit={setupForm.handleSubmit(onSetupSubmit)} className="space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#18221D]">
-                  <UserPlus className="w-4 h-4 text-[#0F5C52]" />
-                  <span>Create SHG Group &amp; Leader Account</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setCreateType('customer')}
-                  className="text-[11px] font-semibold text-[#0F5C52] hover:underline"
-                >
-                  Buyer Account?
-                </button>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[#18221D] mb-1">SHG Group Name *</label>
-                <input
-                  {...setupForm.register('group_name')}
-                  placeholder="e.g., Nari Shakti Mahila SHG"
-                  className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
-                />
-                {setupForm.formState.errors.group_name && (
-                  <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.group_name.message}</p>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[#18221D] mb-1">Village / City</label>
-                  <input
-                    {...setupForm.register('village_or_city')}
-                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#18221D] mb-1">State</label>
-                  <input
-                    {...setupForm.register('state')}
-                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[#18221D] mb-1">Leader Full Name *</label>
-                <input
-                  {...setupForm.register('leader_name')}
-                  placeholder="e.g., Sunita Devi"
-                  className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
-                />
-                {setupForm.formState.errors.leader_name && (
-                  <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.leader_name.message}</p>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[#18221D] mb-1">Email *</label>
-                  <input
-                    type="email"
-                    {...setupForm.register('email')}
-                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
-                  />
-                  {setupForm.formState.errors.email && (
-                    <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.email.message}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#18221D] mb-1">Language</label>
-                  <select
-                    {...setupForm.register('preferred_language')}
-                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md bg-white"
-                  >
-                    <option value="en">English</option>
-                    <option value="hi">Hindi</option>
-                    <option value="te">Telugu</option>
-                    <option value="kn">Kannada</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[#18221D] mb-1">Password (min 8 chars) *</label>
-                <input
-                  type="password"
-                  {...setupForm.register('password')}
-                  className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
-                />
-                {setupForm.formState.errors.password && (
-                  <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.password.message}</p>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                disabled={setupForm.formState.isSubmitting}
-                className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md transition-colors disabled:opacity-60"
-              >
-                {setupForm.formState.isSubmitting ? 'Creating Group...' : 'Create Group & Sign In'}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={memberForm.handleSubmit(onMemberRegisterSubmit)} className="space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#18221D]">
-                  <UserPlus className="w-4 h-4 text-[#0F5C52]" />
-                  <span>Create SHG Member Account</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setCreateType('customer')}
-                  className="text-[11px] font-semibold text-[#0F5C52] hover:underline"
-                >
-                  Register as Buyer
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[#18221D] mb-1">Full Name *</label>
-                  <input
-                    {...memberForm.register('full_name')}
-                    placeholder="e.g., Lakshmi Devi"
-                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
-                  />
-                  {memberForm.formState.errors.full_name && (
-                    <p className="mt-1 text-xs text-[#B91C1C]">{memberForm.formState.errors.full_name.message}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#18221D] mb-1">Phone Number *</label>
-                  <input
-                    {...memberForm.register('phone')}
-                    placeholder="e.g., 9876543210"
-                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
-                  />
-                  {memberForm.formState.errors.phone && (
-                    <p className="mt-1 text-xs text-[#B91C1C]">{memberForm.formState.errors.phone.message}</p>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[#18221D] mb-1">Email Address *</label>
-                  <input
-                    type="email"
-                    {...memberForm.register('email')}
+                    autoComplete="email"
+                    {...loginForm.register('email')}
                     placeholder="name@example.org"
-                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                    className="w-full min-h-[44px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
                   />
-                  {memberForm.formState.errors.email && (
-                    <p className="mt-1 text-xs text-[#B91C1C]">{memberForm.formState.errors.email.message}</p>
+                  {loginForm.formState.errors.email && (
+                    <p className="mt-1 text-xs text-[#B91C1C]">{loginForm.formState.errors.email.message}</p>
                   )}
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#18221D] mb-1">Preferred Language</label>
-                  <select
-                    {...memberForm.register('preferred_language')}
-                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md bg-white"
-                  >
-                    <option value="en">English</option>
-                    <option value="hi">Hindi</option>
-                    <option value="te">Telugu</option>
-                    <option value="kn">Kannada</option>
-                  </select>
-                </div>
-              </div>
 
-              <div>
-                <label className="block text-xs font-medium text-[#18221D] mb-1">Password (min 8 chars) *</label>
-                <input
-                  type="password"
-                  {...memberForm.register('password')}
-                  className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
-                />
-                {memberForm.formState.errors.password && (
-                  <p className="mt-1 text-xs text-[#B91C1C]">{memberForm.formState.errors.password.message}</p>
+                <div>
+                  <label htmlFor="login-password" className="block text-xs font-medium text-[#18221D] mb-1">
+                    Password
+                  </label>
+                  <input
+                    id="login-password"
+                    type="password"
+                    autoComplete="current-password"
+                    {...loginForm.register('password')}
+                    className="w-full min-h-[44px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
+                  />
+                  {loginForm.formState.errors.password && (
+                    <p className="mt-1 text-xs text-[#B91C1C]">{loginForm.formState.errors.password.message}</p>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loginForm.formState.isSubmitting || googleLoading}
+                  className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md transition-colors disabled:opacity-60"
+                >
+                  {loginForm.formState.isSubmitting ? 'Signing In...' : 'Sign In'}
+                </button>
+
+                <div className="text-center text-xs text-[#526058]">
+                  New to SahayakSHG?{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setErrorMsg(null);
+                      setMode('create');
+                    }}
+                    className="font-semibold text-[#0F5C52] hover:underline"
+                  >
+                    Create an account
+                  </button>
+                </div>
+              </form>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-1 bg-[#FAF8F4] border border-[#DCE3DC] rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setCreateType('member');
+                  }}
+                  className={`py-2 px-2 text-[11px] font-semibold rounded-md transition-colors ${
+                    createType === 'member'
+                      ? 'bg-[#0F5C52] text-white'
+                      : 'text-[#526058] hover:text-[#18221D]'
+                  }`}
+                >
+                  SHG Member
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setCreateType('customer');
+                  }}
+                  className={`py-2 px-2 text-[11px] font-semibold rounded-md transition-colors ${
+                    createType === 'customer'
+                      ? 'bg-[#0F5C52] text-white'
+                      : 'text-[#526058] hover:text-[#18221D]'
+                  }`}
+                >
+                  Customer / Buyer
+                </button>
+                {!isInitialized && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setErrorMsg(null);
+                      setCreateType('leader');
+                    }}
+                    className={`col-span-2 sm:col-span-1 py-2 px-2 text-[11px] font-semibold rounded-md transition-colors ${
+                      createType === 'leader'
+                        ? 'bg-[#0F5C52] text-white'
+                        : 'text-[#526058] hover:text-[#18221D]'
+                    }`}
+                  >
+                    New SHG Group
+                  </button>
                 )}
               </div>
 
               <button
-                type="submit"
-                disabled={memberForm.formState.isSubmitting}
-                className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md transition-colors disabled:opacity-60"
+                type="button"
+                disabled={googleLoading || backendUnavailable}
+                onClick={() => void handleGoogleSignIn(createType)}
+                className="w-full min-h-[42px] py-2 px-4 text-xs font-semibold text-[#18221D] bg-white hover:bg-[#F5F7F5] border border-[#DCE3DC] rounded-md transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
               >
-                {memberForm.formState.isSubmitting ? 'Creating Account...' : 'Create Account & Sign In'}
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="#4285F4"
+                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                  />
+                </svg>
+                <span>
+                  {googleLoading
+                    ? 'Connecting Google Account...'
+                    : createType === 'customer'
+                    ? 'Continue with Google as Buyer'
+                    : createType === 'leader'
+                    ? 'Continue with Google as Group Leader'
+                    : 'Continue with Google as SHG Member'}
+                </span>
               </button>
-            </form>
+
+              <div className="relative flex items-center py-0.5">
+                <div className="flex-grow border-t border-[#E5ECE6]" />
+                <span className="mx-3 text-[11px] font-medium text-[#526058]">or register with email</span>
+                <div className="flex-grow border-t border-[#E5ECE6]" />
+              </div>
+
+              {createType === 'customer' ? (
+                <form onSubmit={customerForm.handleSubmit(onCustomerRegisterSubmit)} className="space-y-4">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-[#18221D]">
+                    <ShoppingBag className="w-4 h-4 text-[#0F5C52]" />
+                    <span>Create Customer / Buyer Account</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">Full Name *</label>
+                      <input
+                        {...customerForm.register('full_name')}
+                        placeholder="e.g., Priya Nair"
+                        className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                      />
+                      {customerForm.formState.errors.full_name && (
+                        <p className="mt-1 text-xs text-[#B91C1C]">{customerForm.formState.errors.full_name.message}</p>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">Organization / Store</label>
+                      <input
+                        {...customerForm.register('organization_name')}
+                        placeholder="e.g., Green Craft Retail"
+                        className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">Phone Number *</label>
+                      <input
+                        {...customerForm.register('phone')}
+                        placeholder="e.g., 9876543210"
+                        className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                      />
+                      {customerForm.formState.errors.phone && (
+                        <p className="mt-1 text-xs text-[#B91C1C]">{customerForm.formState.errors.phone.message}</p>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">Email Address *</label>
+                      <input
+                        type="email"
+                        {...customerForm.register('email')}
+                        placeholder="buyer@company.org"
+                        className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                      />
+                      {customerForm.formState.errors.email && (
+                        <p className="mt-1 text-xs text-[#B91C1C]">{customerForm.formState.errors.email.message}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#18221D] mb-1">Password (min 8 chars) *</label>
+                    <input
+                      type="password"
+                      {...customerForm.register('password')}
+                      className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                    />
+                    {customerForm.formState.errors.password && (
+                      <p className="mt-1 text-xs text-[#B91C1C]">{customerForm.formState.errors.password.message}</p>
+                    )}
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={customerForm.formState.isSubmitting || googleLoading}
+                    className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md transition-colors disabled:opacity-60"
+                  >
+                    {customerForm.formState.isSubmitting ? 'Creating Buyer Account...' : 'Create Buyer Account & Continue'}
+                  </button>
+                </form>
+              ) : createType === 'leader' && !isInitialized ? (
+                <form onSubmit={setupForm.handleSubmit(onSetupSubmit)} className="space-y-4">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-[#18221D]">
+                    <UserPlus className="w-4 h-4 text-[#0F5C52]" />
+                    <span>Create SHG Group &amp; Leader Account</span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#18221D] mb-1">SHG Group Name *</label>
+                    <input
+                      {...setupForm.register('group_name')}
+                      placeholder="e.g., Nari Shakti Mahila SHG"
+                      className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
+                    />
+                    {setupForm.formState.errors.group_name && (
+                      <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.group_name.message}</p>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">Village / City</label>
+                      <input
+                        {...setupForm.register('village_or_city')}
+                        className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">State</label>
+                      <input
+                        {...setupForm.register('state')}
+                        className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#18221D] mb-1">Leader Full Name *</label>
+                    <input
+                      {...setupForm.register('leader_name')}
+                      placeholder="e.g., Sunita Devi"
+                      className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                    />
+                    {setupForm.formState.errors.leader_name && (
+                      <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.leader_name.message}</p>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">Email *</label>
+                      <input
+                        type="email"
+                        {...setupForm.register('email')}
+                        className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                      />
+                      {setupForm.formState.errors.email && (
+                        <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.email.message}</p>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">Language</label>
+                      <select
+                        {...setupForm.register('preferred_language')}
+                        className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md bg-white"
+                      >
+                        <option value="en">English</option>
+                        <option value="hi">Hindi</option>
+                        <option value="te">Telugu</option>
+                        <option value="kn">Kannada</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#18221D] mb-1">Password (min 8 chars) *</label>
+                    <input
+                      type="password"
+                      {...setupForm.register('password')}
+                      className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                    />
+                    {setupForm.formState.errors.password && (
+                      <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.password.message}</p>
+                    )}
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={setupForm.formState.isSubmitting || googleLoading}
+                    className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md transition-colors disabled:opacity-60"
+                  >
+                    {setupForm.formState.isSubmitting ? 'Creating Group...' : 'Create Group & Sign In'}
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={memberForm.handleSubmit(onMemberRegisterSubmit)} className="space-y-4">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-[#18221D]">
+                    <UserPlus className="w-4 h-4 text-[#0F5C52]" />
+                    <span>Create SHG Member Account</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">Full Name *</label>
+                      <input
+                        {...memberForm.register('full_name')}
+                        placeholder="e.g., Lakshmi Devi"
+                        className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                      />
+                      {memberForm.formState.errors.full_name && (
+                        <p className="mt-1 text-xs text-[#B91C1C]">{memberForm.formState.errors.full_name.message}</p>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">Phone Number *</label>
+                      <input
+                        {...memberForm.register('phone')}
+                        placeholder="e.g., 9876543210"
+                        className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                      />
+                      {memberForm.formState.errors.phone && (
+                        <p className="mt-1 text-xs text-[#B91C1C]">{memberForm.formState.errors.phone.message}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">Email Address *</label>
+                      <input
+                        type="email"
+                        {...memberForm.register('email')}
+                        placeholder="name@example.org"
+                        className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                      />
+                      {memberForm.formState.errors.email && (
+                        <p className="mt-1 text-xs text-[#B91C1C]">{memberForm.formState.errors.email.message}</p>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">Preferred Language</label>
+                      <select
+                        {...memberForm.register('preferred_language')}
+                        className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md bg-white"
+                      >
+                        <option value="en">English</option>
+                        <option value="hi">Hindi</option>
+                        <option value="te">Telugu</option>
+                        <option value="kn">Kannada</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#18221D] mb-1">Password (min 8 chars) *</label>
+                    <input
+                      type="password"
+                      {...memberForm.register('password')}
+                      className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                    />
+                    {memberForm.formState.errors.password && (
+                      <p className="mt-1 text-xs text-[#B91C1C]">{memberForm.formState.errors.password.message}</p>
+                    )}
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={memberForm.formState.isSubmitting || googleLoading}
+                    className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md transition-colors disabled:opacity-60"
+                  >
+                    {memberForm.formState.isSubmitting ? 'Creating Account...' : 'Create Account & Sign In'}
+                  </button>
+                </form>
+              )}
+            </div>
           )}
 
           {!backendUnavailable && (

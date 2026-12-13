@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { LanguageProvider } from './contexts/LanguageContext';
 import { OfflineProvider } from './contexts/OfflineContext';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { AppLayout } from './layouts/AppLayout';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
@@ -78,10 +79,11 @@ function OptionalAppShell({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <OfflineProvider>
-        <AuthProvider>
-          <LanguageProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <OfflineProvider>
+          <AuthProvider>
+            <LanguageProvider>
             <BrowserRouter>
             <Routes>
               <Route path="/" element={<HomePage />} />
@@ -127,10 +129,11 @@ export default function App() {
 
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-          </BrowserRouter>
-        </LanguageProvider>
-      </AuthProvider>
-      </OfflineProvider>
-    </QueryClientProvider>
+            </BrowserRouter>
+          </LanguageProvider>
+        </AuthProvider>
+        </OfflineProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
