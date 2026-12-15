@@ -4,10 +4,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, ArrowRight, CheckCircle2, Plus, UserPlus } from 'lucide-react';
-import { AlertBanner, PageHeader, SurfaceCard } from '../components/ui/CommonUI';
+import { ArrowLeft, ArrowRight, CheckCircle2, MailPlus, Plus, Search, UserPlus } from 'lucide-react';
+import { AlertBanner, LoadingRows, PageHeader, SurfaceCard } from '../components/ui/CommonUI';
 import { apiRequest } from '../services/api';
-import type { MemberItem } from '../types';
+import type { MemberItem, RegisteredMemberCandidate } from '../types';
 
 const addMemberSchema = z
   .object({
@@ -48,6 +48,9 @@ export function AddMemberPage() {
   const queryClient = useQueryClient();
   const todayStr = new Date().toISOString().slice(0, 10);
 
+  const [mode, setMode] = useState<'new' | 'registered'>('registered');
+  const [candidateSearch, setCandidateSearch] = useState('');
+  const [directEmail, setDirectEmail] = useState('');
   const [selectedSkills, setSelectedSkills] = useState<string[]>(['Stitching', 'Finishing']);
   const [newSkillName, setNewSkillName] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -56,6 +59,35 @@ export function AddMemberPage() {
   const { data: skills } = useQuery({
     queryKey: ['skills'],
     queryFn: () => apiRequest<Array<{ id: number; name: string }>>('/api/skills'),
+  });
+
+  const { data: registeredCandidates, isLoading: loadingCandidates } = useQuery({
+    queryKey: ['registered-member-candidates', candidateSearch],
+    queryFn: () =>
+      apiRequest<RegisteredMemberCandidate[]>(
+        `/api/members/registered-candidates?search=${encodeURIComponent(candidateSearch)}`,
+      ),
+    enabled: mode === 'registered',
+  });
+
+  const addRegisteredMutation = useMutation({
+    mutationFn: (payload: { user_id?: number; email?: string }) =>
+      apiRequest<MemberItem>('/api/members/add-registered', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...payload,
+          skills: selectedSkills,
+        }),
+      }),
+    onSuccess: (added) => {
+      setErrorMsg(null);
+      setCreatedMember(added);
+      setDirectEmail('');
+      queryClient.invalidateQueries({ queryKey: ['members'] });
+      queryClient.invalidateQueries({ queryKey: ['registered-member-candidates'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+    },
+    onError: (err) => setErrorMsg(err instanceof Error ? err.message : 'Unable to add registered member.'),
   });
 
   const form = useForm<z.input<typeof addMemberSchema>, unknown, AddMemberFormValues>({
@@ -185,6 +217,125 @@ export function AddMemberPage() {
         </div>
       )}
 
+      <div className="flex gap-1.5 p-1 bg-[#EEF4EF] border border-[#DCE3DC] rounded-xl">
+        <button
+          type="button"
+          onClick={() => {
+            setErrorMsg(null);
+            setMode('registered');
+          }}
+          className={`flex-1 py-2.5 px-3 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
+            mode === 'registered' ? 'bg-white text-[#0F5C52] shadow-sm' : 'text-[#526058]'
+          }`}
+        >
+          <MailPlus className="w-4 h-4" />
+          <span>Add Already-Registered Member</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setErrorMsg(null);
+            setMode('new');
+          }}
+          className={`flex-1 py-2.5 px-3 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
+            mode === 'new' ? 'bg-white text-[#0F5C52] shadow-sm' : 'text-[#526058]'
+          }`}
+        >
+          <UserPlus className="w-4 h-4" />
+          <span>Create New Member Profile</span>
+        </button>
+      </div>
+
+      {mode === 'registered' ? (
+        <SurfaceCard
+          title="Add Registered Member into Your SHG Group"
+          subtitle="Select a member who has already created an account, or enter her registered email address."
+        >
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-[#18221D] mb-1">
+                  Search Registered Members
+                </label>
+                <div className="relative">
+                  <Search className="w-4 h-4 text-[#526058] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    value={candidateSearch}
+                    onChange={(e) => setCandidateSearch(e.target.value)}
+                    placeholder="Name, email, or phone..."
+                    className="w-full min-h-[42px] pl-9 pr-3 py-2 text-sm border border-[#DCE3DC] rounded-lg bg-white"
+                  />
+                </div>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!directEmail.trim()) return;
+                  addRegisteredMutation.mutate({ email: directEmail.trim() });
+                }}
+                className="flex items-end gap-2"
+              >
+                <div className="flex-1">
+                  <label className="block text-xs font-medium text-[#18221D] mb-1">
+                    Or Add by Registered Email
+                  </label>
+                  <input
+                    type="email"
+                    value={directEmail}
+                    onChange={(e) => setDirectEmail(e.target.value)}
+                    placeholder="member@example.org"
+                    className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-lg bg-white"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={!directEmail.trim() || addRegisteredMutation.isPending}
+                  className="min-h-[42px] px-4 py-2 text-xs font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] disabled:opacity-50 rounded-lg shrink-0"
+                >
+                  {addRegisteredMutation.isPending ? 'Adding...' : 'Add'}
+                </button>
+              </form>
+            </div>
+
+            {loadingCandidates ? (
+              <LoadingRows rows={3} />
+            ) : !registeredCandidates || registeredCandidates.length === 0 ? (
+              <div className="p-4 rounded-xl bg-[#FAF8F4] border border-[#E2E6E2] text-xs text-[#526058]">
+                No unadded registered member accounts found matching your search. Members who register on the Sign In / Create Account page will appear here, or switch to "Create New Member Profile" to add someone offline.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {registeredCandidates.map((cand) => (
+                  <div
+                    key={cand.user_id}
+                    className="p-3.5 bg-[#FAF8F4] border border-[#E2E6E2] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-[#18221D]">{cand.full_name}</div>
+                      <div className="text-xs text-[#526058]">
+                        {cand.email} · {cand.phone}
+                      </div>
+                      <div className="text-[11px] text-[#526058] mt-0.5">
+                        Capacity: {cand.available_capacity} units
+                        {cand.skills.length > 0 ? ` · Skills: ${cand.skills.join(', ')}` : ''}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={cand.has_active_work || addRegisteredMutation.isPending}
+                      onClick={() => addRegisteredMutation.mutate({ user_id: cand.user_id })}
+                      className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] disabled:opacity-50 rounded-lg shrink-0"
+                    >
+                      {cand.has_active_work ? 'Active in Another Group' : 'Add to My Group'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </SurfaceCard>
+      ) : (
       <SurfaceCard
         title="Member Onboarding Form"
         subtitle="New active and available members automatically appear in future AI allocation recommendations."
@@ -410,6 +561,7 @@ export function AddMemberPage() {
           </div>
         </form>
       </SurfaceCard>
+      )}
     </div>
   );
 }

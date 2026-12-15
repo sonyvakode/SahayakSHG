@@ -54,6 +54,16 @@ CUSTOMER_STATUS_LABELS = {
 
 
 def _resolve_storefront_group(db: Session) -> Optional[SHGGroup]:
+    grp_with_products = (
+        db.query(SHGGroup)
+        .join(Product, Product.group_id == SHGGroup.id)
+        .filter(Product.is_active.is_(True))
+        .order_by(SHGGroup.is_demo.asc(), SHGGroup.id.asc())
+        .first()
+    )
+    if grp_with_products:
+        return grp_with_products
+
     grp = db.query(SHGGroup).filter(SHGGroup.is_demo.is_(False)).order_by(SHGGroup.id.asc()).first()
     if not grp:
         grp = db.query(SHGGroup).order_by(SHGGroup.id.asc()).first()

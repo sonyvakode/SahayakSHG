@@ -1003,3 +1003,137 @@ def test_vercel_jwt_secret_and_ephemeral_user_rehydration(client: TestClient, mo
     assert me_res.json()["role"] == "member"
 
 
+def test_multi_group_leader_registration_and_add_registered_member(client: TestClient, monkeypatch):
+    from backend.app.api import auth as auth_api
+
+    # 1. Bootstrap first SHG group + leader
+    leader1_token = _bootstrap_leader(client)
+    leader1_me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {leader1_token}"}).json()
+
+    # 2. Register a second SHG Leader & Group via email/password (must succeed even after system initialized)
+    leader2_res = client.post(
+        "/api/auth/register-leader",
+        json={
+            "group_name": "Nari Shakti Mahila SHG",
+            "village_or_city": "Warangal",
+            "state": "Telangana",
+            "leader_name": "Sunita Devi",
+            "email": "sunita.leader@example.org",
+            "phone": "9876500011",
+            "password": "Leader2Password@123",
+            "preferred_language": "te",
+        },
+    )
+    assert leader2_res.status_code == 201
+    leader2_data = leader2_res.json()
+    assert leader2_data["user"]["role"] == "leader"
+    assert leader2_data["user"]["group_name"] == "Nari Shakti Mahila SHG"
+    assert leader2_data["user"]["group_id"] != leader1_me["group_id"]
+    leader2_hdr = {"Authorization": f"Bearer {leader2_data['access_token']}"}
+
+    # 3. Register a third SHG Leader & Group via Google Sign-In (Firebase) with group_name
+    monkeypatch.setattr(
+        auth_api,
+        "verify_firebase_id_token",
+        lambda _tok: {
+            "sub": "uid-google-leader-3",
+            "email": "kiran.leader@example.org",
+            "email_verified": True,
+            "name": "Kiran Kumari",
+        },
+    )
+    leader3_res = client.post(
+        "/api/auth/firebase",
+        json={
+            "id_token": "mock-valid-firebase-token-leader3-12345",
+            "account_type": "leader",
+            "group_name": "Ujjwala Weavers SHG",
+            "village_or_city": "Karimnagar",
+            "state": "Telangana",
+        },
+    )
+    assert leader3_res.status_code == 200
+    assert leader3_res.json()["user"]["role"] == "leader"
+    assert leader3_res.json()["user"]["group_name"] == "Ujjwala Weavers SHG"
+    assert leader3_res.json()["user"]["group_id"] not in (leader1_me["group_id"], leader2_data["user"]["group_id"])
+
+    # Public groups endpoint lists created groups
+    groups_res = client.get("/api/public/shg-groups")
+    assert groups_res.status_code == 200
+    group_names = {g["name"] for g in groups_res.json()}
+    assert "Nari Shakti Mahila SHG" in group_names
+    assert "Ujjwala Weavers SHG" in group_names
+
+    # 4. Member registers independently (initially placed in default group 1)
+    mem_reg = client.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Padma Rani",
+            "phone": "9888811223",
+            "email": "padma.member@example.org",
+            "password": "MemberPassword@123",
+            "preferred_language": "te",
+        },
+    )
+    assert mem_reg.status_code == 201
+    mem_tok = mem_reg.json()["access_token"]
+    mem_hdr = {"Authorization": f"Bearer {mem_tok}"}
+    assert mem_reg.json()["user"]["group_id"] == leader1_me["group_id"]
+
+    # Also register a customer to verify non-members cannot be added into a group
+    cust_reg = client.post(
+        "/api/auth/register-customer",
+        json={
+            "full_name": "Buyer One",
+            "phone": "9998887776",
+            "email": "buyer.only@example.org",
+            "password": "BuyerPassword@123",
+            "preferred_language": "en",
+        },
+    )
+    assert cust_reg.status_code == 201
+
+    # 5. Leader 2 searches registered member candidates and adds Padma to her SHG group
+    cand_res = client.get("/api/members/registered-candidates?search=padma", headers=leader2_hdr)
+    assert cand_res.status_code == 200
+    cands = cand_res.json()
+    assert len(cands) == 1
+    assert cands[0]["email"] == "padma.member@example.org"
+
+    add_res = client.post(
+        "/api/members/add-registered",
+        headers=leader2_hdr,
+        json={"user_id": cands[0]["user_id"], "skills": ["Stitching", "Embroidery"], "available_capacity": 140},
+    )
+    assert add_res.status_code == 200
+    added = add_res.json()
+    assert added["full_name"] == "Padma Rani"
+    assert added["skills"] == ["Stitching", "Embroidery"]
+    assert added["available_capacity"] == 140
+
+    # Leader 2 sees Padma in her /api/members directory; Leader 1 does NOT
+    l2_members = client.get("/api/members", headers=leader2_hdr).json()
+    assert any(m["email"] == "padma.member@example.org" for m in l2_members)
+    l1_members = client.get("/api/members", headers={"Authorization": f"Bearer {leader1_token}"}).json()
+    assert not any(m["email"] == "padma.member@example.org" for m in l1_members)
+
+    # Padma's own /api/auth/me & notifications reflect her new SHG group
+    padma_me = client.get("/api/auth/me", headers=mem_hdr).json()
+    assert padma_me["group_id"] == leader2_data["user"]["group_id"]
+    assert padma_me["group_name"] == "Nari Shakti Mahila SHG"
+
+    # Re-adding same member returns 409, and trying to add a customer returns 400
+    dup_res = client.post(
+        "/api/members/add-registered",
+        headers=leader2_hdr,
+        json={"email": "padma.member@example.org"},
+    )
+    assert dup_res.status_code == 409
+
+    bad_role_res = client.post(
+        "/api/members/add-registered",
+        headers=leader2_hdr,
+        json={"email": "buyer.only@example.org"},
+    )
+    assert bad_role_res.status_code == 400
+

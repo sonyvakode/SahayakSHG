@@ -47,6 +47,28 @@ export interface SHGGroup {
   default_currency: string;
 }
 
+export interface PublicSHGGroup {
+  id: number;
+  name: string;
+  village_or_city: string | null;
+  state: string | null;
+  is_demo: boolean;
+}
+
+export interface RegisteredMemberCandidate {
+  user_id: number;
+  full_name: string;
+  email: string;
+  phone: string;
+  preferred_language: LanguageCode;
+  member_code: string | null;
+  available_capacity: number;
+  skills: string[];
+  current_group_name: string | null;
+  is_current_group_demo: boolean;
+  has_active_work: boolean;
+}
+
 export interface OrderItem {
   id: number;
   order_code: string;

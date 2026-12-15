@@ -30,6 +30,10 @@ class BootstrapLeaderRequest(BaseModel):
     preferred_language: LanguageCode = "en"
 
 
+class RegisterLeaderRequest(BootstrapLeaderRequest):
+    pass
+
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
@@ -46,6 +50,7 @@ class RegisterMemberRequest(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     preferred_language: LanguageCode = "en"
     available_capacity: int = Field(default=120, ge=0, le=100000)
+    group_id: Optional[int] = None
 
 
 class RegisterCustomerRequest(BaseModel):
@@ -63,6 +68,11 @@ class FirebaseAuthRequest(BaseModel):
     organization_name: Optional[str] = Field(default=None, max_length=160)
     phone: Optional[str] = Field(default=None, max_length=30)
     preferred_language: LanguageCode = "en"
+    group_name: Optional[str] = Field(default=None, max_length=160)
+    village_or_city: Optional[str] = Field(default=None, max_length=120)
+    district: Optional[str] = Field(default=None, max_length=120)
+    state: Optional[str] = Field(default=None, max_length=120)
+    group_id: Optional[int] = None
 
 
 class ChangePasswordRequest(BaseModel):
@@ -129,6 +139,21 @@ class MemberUpdate(BaseModel):
     is_available: Optional[bool] = None
     joined_date: Optional[date] = None
     active_status: Optional[bool] = None
+
+
+class AddRegisteredMemberRequest(BaseModel):
+    user_id: Optional[int] = Field(default=None, ge=1)
+    email: Optional[EmailStr] = None
+    available_capacity: Optional[int] = Field(default=None, ge=0, le=100000)
+    skills: Optional[list[str]] = None
+    preferred_language: Optional[LanguageCode] = None
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def _empty_email_to_none(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
 
 
 # --- Pricing ---

@@ -15,10 +15,12 @@ from backend.app.models.entities import (
     Order,
     ProductionUpdate,
     QualityInspection,
+    SHGGroup,
     Skill,
     User,
 )
 from backend.app.schemas.schemas import (
+    AddRegisteredMemberRequest,
     AllocationApproveRequest,
     AllocationRecommendRequest,
     AllocationSaveRequest,
@@ -239,6 +241,225 @@ def create_member(
         entity_type="member",
         entity_id=member.id,
         new_state={"member_code": code, "full_name": member.full_name, "capacity": member.available_capacity},
+    )
+    db.commit()
+    db.refresh(member)
+    return _serialize_member(member, db)
+
+
+def _sync_member_skills(db: Session, member: Member, group_id: int, skill_names: list[str]) -> None:
+    db.query(MemberSkill).filter(MemberSkill.member_id == member.id).delete()
+    seen: set[str] = set()
+    for sname in skill_names:
+        clean_name = sname.strip()
+        if not clean_name:
+            continue
+        key = clean_name.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        sk = db.query(Skill).filter(Skill.group_id == group_id, Skill.name.ilike(clean_name)).first()
+        if not sk:
+            sk = Skill(group_id=group_id, name=clean_name)
+            db.add(sk)
+            db.flush()
+        db.add(MemberSkill(member_id=member.id, skill_id=sk.id, proficiency_level=4))
+
+
+@router.get("/members/registered-candidates")
+def list_registered_member_candidates(
+    search: Optional[str] = None,
+    leader: User = Depends(require_leader),
+    db: Session = Depends(get_db),
+):
+    """Lists self-registered non-demo member users not yet active in this leader's SHG group."""
+    from sqlalchemy import or_
+
+    query = db.query(User).filter(
+        User.role == "member",
+        User.is_demo.is_(False),
+        User.is_active.is_(True),
+    )
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        query = query.filter(
+            or_(
+                User.full_name.ilike(term),
+                User.email.ilike(term),
+                User.phone.ilike(term),
+            )
+        )
+
+    users = query.order_by(User.id.desc()).limit(50).all()
+    candidates = []
+    for u in users:
+        existing_member = db.query(Member).filter(Member.user_id == u.id).first()
+        if u.group_id == leader.group_id and existing_member is not None:
+            continue
+
+        current_group = db.query(SHGGroup).filter(SHGGroup.id == u.group_id).first()
+        has_active_work = False
+        if existing_member and current_group and not current_group.is_demo:
+            has_active_work = (
+                db.query(Allocation)
+                .join(Order, Allocation.order_id == Order.id)
+                .filter(
+                    Allocation.member_id == existing_member.id,
+                    Allocation.status.in_(["assigned", "in_progress"]),
+                    Order.group_id != leader.group_id,
+                    Order.status.notin_(["completed", "delivered", "cancelled"]),
+                )
+                .count()
+                > 0
+            )
+
+        candidates.append({
+            "user_id": u.id,
+            "full_name": u.full_name,
+            "email": u.email,
+            "phone": u.phone or (existing_member.phone if existing_member else "Not provided"),
+            "preferred_language": u.preferred_language,
+            "member_code": existing_member.member_code if existing_member else None,
+            "available_capacity": existing_member.available_capacity if existing_member else 120,
+            "skills": (
+                [link.skill.name for link in existing_member.skill_links if link.skill]
+                if existing_member
+                else []
+            ),
+            "current_group_name": current_group.name if current_group else None,
+            "is_current_group_demo": bool(current_group.is_demo) if current_group else False,
+            "has_active_work": has_active_work,
+        })
+    return candidates
+
+
+@router.post("/members/add-registered")
+def add_registered_member_to_group(
+    payload: AddRegisteredMemberRequest,
+    leader: User = Depends(require_leader),
+    db: Session = Depends(get_db),
+):
+    """Adds a previously registered SHG Member user into the leader's SHG group."""
+    if payload.user_id is None and not payload.email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Provide either a registered member's email or user ID.",
+        )
+
+    target_user: Optional[User] = None
+    if payload.user_id is not None:
+        target_user = db.query(User).filter(User.id == payload.user_id).first()
+    elif payload.email:
+        target_user = db.query(User).filter(User.email == str(payload.email).lower().strip()).first()
+
+    if not target_user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No registered member account found with that email or ID.",
+        )
+    if target_user.is_demo:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Built-in Sakhi Women's SHG accounts cannot be reassigned.",
+        )
+    if target_user.role != "member":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Account '{target_user.email}' is registered as a {target_user.role}, not an SHG Member.",
+        )
+    if not target_user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This member account is currently inactive.",
+        )
+
+    member = db.query(Member).filter(Member.user_id == target_user.id).first()
+    if target_user.group_id == leader.group_id and member is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"{target_user.full_name} is already a member of your SHG group.",
+        )
+
+    previous_group = db.query(SHGGroup).filter(SHGGroup.id == target_user.group_id).first()
+    if member and previous_group and not previous_group.is_demo:
+        active_allocs = (
+            db.query(Allocation)
+            .join(Order, Allocation.order_id == Order.id)
+            .filter(
+                Allocation.member_id == member.id,
+                Allocation.status.in_(["assigned", "in_progress"]),
+                Order.group_id != leader.group_id,
+                Order.status.notin_(["completed", "delivered", "cancelled"]),
+            )
+            .count()
+        )
+        if active_allocs > 0:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"{target_user.full_name} currently has active work targets in {previous_group.name}.",
+            )
+
+    prev_group_id = target_user.group_id
+    target_user.group_id = leader.group_id
+    if payload.preferred_language is not None:
+        target_user.preferred_language = payload.preferred_language
+
+    if member:
+        existing_skill_names = [link.skill.name for link in member.skill_links if link.skill]
+        member.group_id = leader.group_id
+        member.active_status = True
+        member.is_available = True
+        if payload.available_capacity is not None:
+            member.available_capacity = payload.available_capacity
+        if payload.preferred_language is not None:
+            member.preferred_language = payload.preferred_language
+        skills_to_sync = payload.skills if payload.skills is not None else existing_skill_names
+        _sync_member_skills(db, member, leader.group_id, skills_to_sync)
+    else:
+        next_num = db.query(Member).count() + 1
+        code = f"MEM-{next_num:03d}"
+        while db.query(Member).filter(Member.member_code == code).first():
+            next_num += 1
+            code = f"MEM-{next_num:03d}"
+        member = Member(
+            group_id=leader.group_id,
+            user_id=target_user.id,
+            member_code=code,
+            full_name=target_user.full_name,
+            phone=target_user.phone or "Not provided",
+            available_capacity=payload.available_capacity if payload.available_capacity is not None else 120,
+            is_available=True,
+            active_status=True,
+            preferred_language=target_user.preferred_language,
+            joined_date=date.today(),
+            is_demo=False,
+        )
+        db.add(member)
+        db.flush()
+        if payload.skills:
+            _sync_member_skills(db, member, leader.group_id, payload.skills)
+
+    leader_group = db.query(SHGGroup).filter(SHGGroup.id == leader.group_id).first()
+    group_label = leader_group.name if leader_group else "your SHG group"
+    create_notification(
+        db,
+        group_id=leader.group_id,
+        user_id=target_user.id,
+        title=f"Added to {group_label}",
+        message=f"SHG Leader {leader.full_name} added you to {group_label}. You can now receive work targets and submit production updates.",
+        category="info",
+        entity_type="member",
+        entity_id=member.id,
+    )
+    record_audit_log(
+        db,
+        group_id=leader.group_id,
+        user=leader,
+        action="member_added_to_group",
+        entity_type="member",
+        entity_id=member.id,
+        previous_state={"group_id": prev_group_id},
+        new_state={"group_id": leader.group_id, "user_id": target_user.id, "email": target_user.email},
     )
     db.commit()
     db.refresh(member)

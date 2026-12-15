@@ -16,6 +16,11 @@ export interface GoogleLoginOptions {
   organization_name?: string;
   phone?: string;
   preferred_language?: LanguageCode;
+  group_name?: string;
+  village_or_city?: string;
+  district?: string;
+  state?: string;
+  group_id?: number;
 }
 
 interface AuthContextValue {
@@ -40,6 +45,17 @@ interface AuthContextValue {
     password: string;
     preferred_language: LanguageCode;
   }) => Promise<UserProfile>;
+  registerLeader: (payload: {
+    group_name: string;
+    village_or_city?: string;
+    district?: string;
+    state?: string;
+    leader_name: string;
+    email: string;
+    phone?: string;
+    password: string;
+    preferred_language: LanguageCode;
+  }) => Promise<UserProfile>;
   registerMember: (payload: {
     full_name: string;
     email: string;
@@ -47,6 +63,7 @@ interface AuthContextValue {
     password: string;
     preferred_language: LanguageCode;
     available_capacity?: number;
+    group_id?: number;
   }) => Promise<UserProfile>;
   registerCustomer: (payload: {
     full_name: string;
@@ -111,6 +128,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             organization_name: options?.organization_name || undefined,
             phone: options?.phone || undefined,
             preferred_language: options?.preferred_language ?? 'en',
+            group_name: options?.group_name || undefined,
+            village_or_city: options?.village_or_city || undefined,
+            district: options?.district || undefined,
+            state: options?.state || undefined,
+            group_id: options?.group_id ?? undefined,
           }),
         },
       );
@@ -271,6 +293,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return res.user;
   };
 
+  const registerLeader: AuthContextValue['registerLeader'] = async (payload) => {
+    const res = await apiRequest<{ access_token: string; user: UserProfile }>('/api/auth/register-leader', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    setInMemoryToken(res.access_token);
+    setUser(res.user);
+    const bs = await apiRequest<BootstrapStatus>('/api/auth/bootstrap-status');
+    setBootstrapStatus(bs);
+    queryClient.clear();
+    return res.user;
+  };
+
   const registerMember: AuthContextValue['registerMember'] = async (payload) => {
     const res = await apiRequest<{ access_token: string; user: UserProfile }>('/api/auth/register', {
       method: 'POST',
@@ -362,6 +397,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loginWithGoogle,
         logout,
         bootstrapLeader,
+        registerLeader,
         registerMember,
         registerCustomer,
         seedDemoDataset,

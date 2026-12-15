@@ -23,6 +23,7 @@ from backend.app.schemas.schemas import (
     GroupSettingsUpdate,
     LoginRequest,
     RegisterCustomerRequest,
+    RegisterLeaderRequest,
     RegisterMemberRequest,
     SwitchAccountRequest,
     UpdateProfileRequest,
@@ -100,6 +101,68 @@ def bootstrap_status(db: Session = Depends(get_db)):
     }
 
 
+def _create_leader_with_group(
+    db: Session,
+    *,
+    group_name: str,
+    leader_name: str,
+    email: str,
+    password_hash: str,
+    preferred_language: str,
+    village_or_city: str | None = None,
+    district: str | None = None,
+    state: str | None = None,
+    phone: str | None = None,
+    audit_action: str = "leader_registered",
+) -> tuple[SHGGroup, User]:
+    clean_email = email.lower().strip()
+    if db.query(User).filter(User.email == clean_email).first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists. Please sign in instead.",
+        )
+
+    group = SHGGroup(
+        name=group_name.strip(),
+        village_or_city=(village_or_city or "").strip() or None,
+        district=(district or "").strip() or None,
+        state=(state or "").strip() or None,
+        default_payout_rate=25.0,
+        default_markup_pct=20.0,
+        default_currency="INR",
+        is_demo=False,
+    )
+    db.add(group)
+    db.flush()
+
+    ensure_default_skills(db, group.id)
+
+    leader = User(
+        group_id=group.id,
+        email=clean_email,
+        phone=(phone or "").strip() or None,
+        full_name=leader_name.strip(),
+        password_hash=password_hash,
+        role="leader",
+        preferred_language=preferred_language,
+        is_active=True,
+        is_demo=False,
+    )
+    db.add(leader)
+    db.flush()
+
+    record_audit_log(
+        db,
+        group_id=group.id,
+        user=leader,
+        action=audit_action,
+        entity_type="user",
+        entity_id=leader.id,
+        new_state={"email": leader.email, "group_name": group.name},
+    )
+    return group, leader
+
+
 @router.post("/auth/bootstrap-leader", status_code=status.HTTP_201_CREATED)
 def bootstrap_leader(
     payload: BootstrapLeaderRequest,
@@ -113,41 +176,47 @@ def bootstrap_leader(
             detail="System is already initialized. Please sign in with your credentials.",
         )
 
-    group = SHGGroup(
-        name=payload.group_name.strip(),
-        village_or_city=(payload.village_or_city or "").strip() or None,
-        district=(payload.district or "").strip() or None,
-        state=(payload.state or "").strip() or None,
-        default_payout_rate=25.0,
-        default_markup_pct=20.0,
-        default_currency="INR",
-    )
-    db.add(group)
-    db.flush()
-
-    ensure_default_skills(db, group.id)
-
-    leader = User(
-        group_id=group.id,
-        email=payload.email.lower().strip(),
-        phone=(payload.phone or "").strip() or None,
-        full_name=payload.leader_name.strip(),
-        password_hash=hash_password(payload.password),
-        role="leader",
-        preferred_language=payload.preferred_language,
-        is_active=True,
-    )
-    db.add(leader)
-    db.flush()
-
-    record_audit_log(
+    _, leader = _create_leader_with_group(
         db,
-        group_id=group.id,
-        user=leader,
-        action="leader_bootstrapped",
-        entity_type="user",
-        entity_id=leader.id,
-        new_state={"email": leader.email, "group_name": group.name},
+        group_name=payload.group_name,
+        leader_name=payload.leader_name,
+        email=payload.email,
+        password_hash=hash_password(payload.password),
+        preferred_language=payload.preferred_language,
+        village_or_city=payload.village_or_city,
+        district=payload.district,
+        state=payload.state,
+        phone=payload.phone,
+        audit_action="leader_bootstrapped",
+    )
+    db.commit()
+    db.refresh(leader)
+
+    token = create_access_token(leader.id, leader.role, leader.group_id, leader.email, leader.full_name)
+    _set_session_cookie(request, response, token)
+    return {"access_token": token, "token_type": "bearer", "user": _serialize_user(leader, db)}
+
+
+@router.post("/auth/register-leader", status_code=status.HTTP_201_CREATED)
+def register_leader_account(
+    payload: RegisterLeaderRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    """Registers a new SHG Group and its Leader account (isolated in its own SHGGroup)."""
+    _, leader = _create_leader_with_group(
+        db,
+        group_name=payload.group_name,
+        leader_name=payload.leader_name,
+        email=payload.email,
+        password_hash=hash_password(payload.password),
+        preferred_language=payload.preferred_language,
+        village_or_city=payload.village_or_city,
+        district=payload.district,
+        state=payload.state,
+        phone=payload.phone,
+        audit_action="leader_registered",
     )
     db.commit()
     db.refresh(leader)
@@ -195,13 +264,21 @@ def register_member_account(
     response: Response,
     db: Session = Depends(get_db),
 ):
-    """Creates a member account inside the active SHG group (never elevates to leader)."""
-    group = db.query(SHGGroup).filter(SHGGroup.is_demo.is_(False)).order_by(SHGGroup.id.asc()).first()
-    if not group:
-        group = db.query(SHGGroup).order_by(SHGGroup.id.asc()).first()
-    if not group:
-        seed_demo_dataset(db)
-        group = db.query(SHGGroup).order_by(SHGGroup.id.asc()).first()
+    """Creates a member account inside the selected or default SHG group (never elevates to leader)."""
+    if payload.group_id is not None:
+        group = db.query(SHGGroup).filter(SHGGroup.id == payload.group_id).first()
+        if not group:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Selected SHG group was not found.",
+            )
+    else:
+        group = db.query(SHGGroup).filter(SHGGroup.is_demo.is_(False)).order_by(SHGGroup.id.asc()).first()
+        if not group:
+            group = db.query(SHGGroup).order_by(SHGGroup.id.asc()).first()
+        if not group:
+            seed_demo_dataset(db)
+            group = db.query(SHGGroup).order_by(SHGGroup.id.asc()).first()
     if not group:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -366,17 +443,11 @@ def firebase_auth(
             "created": False,
         }
 
-    group = db.query(SHGGroup).filter(SHGGroup.is_demo.is_(False)).order_by(SHGGroup.id.asc()).first()
-    if not group:
-        group = db.query(SHGGroup).order_by(SHGGroup.id.asc()).first()
-    if not group:
-        seed_demo_dataset(db)
-        group = db.query(SHGGroup).order_by(SHGGroup.id.asc()).first()
-    if not group:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No SHG group is available yet.",
-        )
+    raw_name = (claims.get("name") or email.split("@")[0] or "SahayakSHG User").strip()
+    full_name = raw_name[:140] or "SahayakSHG User"
+    phone_clean = (payload.phone or "").strip()[:30] or None
+    org_clean = (payload.organization_name or "").strip()[:160] or None
+    clean_group_name = (payload.group_name or "").strip()[:160]
 
     real_user_count = db.query(User).filter(User.is_demo.is_(False)).count()
     has_real_leader = (
@@ -392,20 +463,61 @@ def firebase_auth(
     ):
         target_role = "leader"
     elif payload.account_type == "leader":
-        if real_user_count == 0:
+        if len(clean_group_name) >= 2 or real_user_count == 0:
             target_role = "leader"
         else:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="An SHG Group Leader already exists. Please sign in or create an SHG Member or Customer account.",
+                detail="Enter your SHG Group Name to register a new SHG Group & Leader account, or register as an SHG Member or Customer.",
             )
     else:
         target_role = "member"
 
-    raw_name = (claims.get("name") or email.split("@")[0] or "SahayakSHG User").strip()
-    full_name = raw_name[:140] or "SahayakSHG User"
-    phone_clean = (payload.phone or "").strip()[:30] or None
-    org_clean = (payload.organization_name or "").strip()[:160] or None
+    if target_role == "leader":
+        resolved_group_name = clean_group_name if len(clean_group_name) >= 2 else f"{full_name}'s SHG Group"
+        group, user = _create_leader_with_group(
+            db,
+            group_name=resolved_group_name,
+            leader_name=full_name,
+            email=email,
+            password_hash=hash_password(secrets.token_urlsafe(32)),
+            preferred_language=payload.preferred_language,
+            village_or_city=payload.village_or_city,
+            district=payload.district,
+            state=payload.state,
+            phone=phone_clean,
+            audit_action="user_registered_firebase",
+        )
+        db.commit()
+        db.refresh(user)
+        token = create_access_token(user.id, user.role, user.group_id, user.email, user.full_name)
+        _set_session_cookie(request, response, token)
+        return {
+            "access_token": token,
+            "token_type": "bearer",
+            "user": _serialize_user(user, db),
+            "created": True,
+        }
+
+    if payload.group_id is not None:
+        group = db.query(SHGGroup).filter(SHGGroup.id == payload.group_id).first()
+        if not group:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Selected SHG group was not found.",
+            )
+    else:
+        group = db.query(SHGGroup).filter(SHGGroup.is_demo.is_(False)).order_by(SHGGroup.id.asc()).first()
+        if not group:
+            group = db.query(SHGGroup).order_by(SHGGroup.id.asc()).first()
+        if not group:
+            seed_demo_dataset(db)
+            group = db.query(SHGGroup).order_by(SHGGroup.id.asc()).first()
+    if not group:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No SHG group is available yet.",
+        )
 
     user = User(
         group_id=group.id,
@@ -739,3 +851,19 @@ def switch_workspace_account(
         "token_type": "bearer",
         "user": _serialize_user(target_user, db),
     }
+
+
+@router.get("/public/shg-groups")
+def list_public_shg_groups(db: Session = Depends(get_db)):
+    """Public list of SHG groups so registering members can optionally pick an SHG group."""
+    groups = db.query(SHGGroup).order_by(SHGGroup.is_demo.asc(), SHGGroup.id.asc()).all()
+    return [
+        {
+            "id": g.id,
+            "name": g.name,
+            "village_or_city": g.village_or_city,
+            "state": g.state,
+            "is_demo": bool(g.is_demo),
+        }
+        for g in groups
+    ]

@@ -8,7 +8,7 @@ import { ArrowLeft, ArrowRight, Lock, RefreshCw, Shield, ShoppingBag, UserPlus, 
 import { useAuth } from '../contexts/AuthContext';
 import { AlertBanner, MemberAvatar } from '../components/ui/CommonUI';
 import { apiRequest } from '../services/api';
-import type { LanguageCode, WorkspaceAccount } from '../types';
+import type { LanguageCode, PublicSHGGroup, WorkspaceAccount } from '../types';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email address'),
@@ -33,6 +33,7 @@ const memberRegisterSchema = z.object({
   email: z.string().email('Enter a valid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
   preferred_language: z.enum(['en', 'hi', 'te', 'kn']),
+  group_id: z.string().optional(),
 });
 
 const customerRegisterSchema = z.object({
@@ -51,13 +52,12 @@ type CustomerRegisterForm = z.infer<typeof customerRegisterSchema>;
 
 export function LoginPage() {
   const {
-    bootstrapStatus,
     backendUnavailable,
     backendEndpointMissing,
     refreshSession,
     login,
     loginWithGoogle,
-    bootstrapLeader,
+    registerLeader,
     registerMember,
     registerCustomer,
     launchDemo,
@@ -77,13 +77,20 @@ export function LoginPage() {
     enabled: !backendUnavailable,
   });
 
-  const isInitialized = bootstrapStatus?.initialized ?? false;
+  const { data: shgGroups } = useQuery({
+    queryKey: ['public-shg-groups'],
+    queryFn: () => apiRequest<PublicSHGGroup[]>('/api/public/shg-groups'),
+    enabled: !backendUnavailable,
+  });
+
   const initialTab = searchParams.get('tab');
   const [mode, setMode] = useState<'login' | 'create'>(
-    initialTab === 'customer' || initialTab === 'create' || initialTab === 'member' ? 'create' : 'login',
+    initialTab === 'customer' || initialTab === 'create' || initialTab === 'member' || initialTab === 'leader'
+      ? 'create'
+      : 'login',
   );
   const [createType, setCreateType] = useState<'member' | 'customer' | 'leader'>(
-    initialTab === 'customer' ? 'customer' : 'member',
+    initialTab === 'customer' ? 'customer' : initialTab === 'leader' ? 'leader' : 'member',
   );
 
   const getRoleDestination = (role: string) =>
@@ -126,6 +133,7 @@ export function LoginPage() {
       email: '',
       password: '',
       preferred_language: 'en',
+      group_id: '',
     },
   });
 
@@ -154,22 +162,27 @@ export function LoginPage() {
   const onSetupSubmit = async (values: SetupForm) => {
     setErrorMsg(null);
     try {
-      await bootstrapLeader({
+      await registerLeader({
         ...values,
         preferred_language: values.preferred_language as LanguageCode,
       });
       navigate('/dashboard');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to initialize group.');
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to create SHG group and leader account.');
     }
   };
 
   const onMemberRegisterSubmit = async (values: MemberRegisterForm) => {
     setErrorMsg(null);
     try {
+      const parsedGroupId = values.group_id ? Number(values.group_id) : undefined;
       await registerMember({
-        ...values,
+        full_name: values.full_name,
+        phone: values.phone,
+        email: values.email,
+        password: values.password,
         preferred_language: values.preferred_language as LanguageCode,
+        group_id: parsedGroupId && Number.isFinite(parsedGroupId) ? parsedGroupId : undefined,
       });
       navigate('/member-portal');
     } catch (err) {
@@ -192,9 +205,36 @@ export function LoginPage() {
 
   const handleGoogleSignIn = async (accountType: 'auto' | 'member' | 'customer' | 'leader') => {
     setErrorMsg(null);
+    if (accountType === 'leader') {
+      const gName = (setupForm.getValues('group_name') || '').trim();
+      if (gName.length < 2) {
+        setupForm.setError('group_name', {
+          type: 'manual',
+          message: 'Enter your SHG Group Name below first before continuing with Google.',
+        });
+        setErrorMsg('Please enter your SHG Group Name below first, then click Continue with Google as SHG Leader.');
+        return;
+      }
+    }
+
     setGoogleLoading(true);
     try {
-      const signedInUser = await loginWithGoogle({ accountType });
+      const selectedGroupId = memberForm.getValues('group_id')
+        ? Number(memberForm.getValues('group_id'))
+        : undefined;
+      const signedInUser = await loginWithGoogle({
+        accountType,
+        group_name: accountType === 'leader' ? setupForm.getValues('group_name')?.trim() : undefined,
+        village_or_city: accountType === 'leader' ? setupForm.getValues('village_or_city')?.trim() : undefined,
+        state: accountType === 'leader' ? setupForm.getValues('state')?.trim() : undefined,
+        preferred_language:
+          accountType === 'leader'
+            ? (setupForm.getValues('preferred_language') as LanguageCode)
+            : accountType === 'member'
+            ? (memberForm.getValues('preferred_language') as LanguageCode)
+            : 'en',
+        group_id: accountType === 'member' && selectedGroupId ? selectedGroupId : undefined,
+      });
       navigate(getRoleDestination(signedInUser.role));
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Google sign-in failed.');
@@ -404,7 +444,7 @@ export function LoginPage() {
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-1 bg-[#FAF8F4] border border-[#DCE3DC] rounded-lg">
+              <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#FAF8F4] border border-[#DCE3DC] rounded-lg">
                 <button
                   type="button"
                   onClick={() => {
@@ -423,6 +463,20 @@ export function LoginPage() {
                   type="button"
                   onClick={() => {
                     setErrorMsg(null);
+                    setCreateType('leader');
+                  }}
+                  className={`py-2 px-2 text-[11px] font-semibold rounded-md transition-colors ${
+                    createType === 'leader'
+                      ? 'bg-[#0F5C52] text-white'
+                      : 'text-[#526058] hover:text-[#18221D]'
+                  }`}
+                >
+                  SHG Leader
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMsg(null);
                     setCreateType('customer');
                   }}
                   className={`py-2 px-2 text-[11px] font-semibold rounded-md transition-colors ${
@@ -433,23 +487,45 @@ export function LoginPage() {
                 >
                   Customer / Buyer
                 </button>
-                {!isInitialized && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setErrorMsg(null);
-                      setCreateType('leader');
-                    }}
-                    className={`col-span-2 sm:col-span-1 py-2 px-2 text-[11px] font-semibold rounded-md transition-colors ${
-                      createType === 'leader'
-                        ? 'bg-[#0F5C52] text-white'
-                        : 'text-[#526058] hover:text-[#18221D]'
-                    }`}
-                  >
-                    New SHG Group
-                  </button>
-                )}
               </div>
+
+              {createType === 'leader' && (
+                <div className="p-3.5 bg-[#FAF8F4] border border-[#DCE3DC] rounded-lg space-y-3">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#0F5C52]">
+                    <Shield className="w-4 h-4 shrink-0" />
+                    <span>New SHG Group Details (required for Leader registration)</span>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#18221D] mb-1">SHG Group Name *</label>
+                    <input
+                      {...setupForm.register('group_name')}
+                      placeholder="e.g., Nari Shakti Mahila SHG"
+                      className="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-[#DCE3DC] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
+                    />
+                    {setupForm.formState.errors.group_name && (
+                      <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.group_name.message}</p>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">Village / City</label>
+                      <input
+                        {...setupForm.register('village_or_city')}
+                        placeholder="e.g., Warangal"
+                        className="w-full min-h-[40px] px-3 py-1.5 text-sm bg-white border border-[#DCE3DC] rounded-md"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">State</label>
+                      <input
+                        {...setupForm.register('state')}
+                        placeholder="e.g., Telangana"
+                        className="w-full min-h-[40px] px-3 py-1.5 text-sm bg-white border border-[#DCE3DC] rounded-md"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <button
                 type="button"
@@ -481,7 +557,7 @@ export function LoginPage() {
                     : createType === 'customer'
                     ? 'Continue with Google as Buyer'
                     : createType === 'leader'
-                    ? 'Continue with Google as Group Leader'
+                    ? 'Continue with Google as SHG Leader'
                     : 'Continue with Google as SHG Member'}
                 </span>
               </button>
@@ -567,52 +643,33 @@ export function LoginPage() {
                     {customerForm.formState.isSubmitting ? 'Creating Buyer Account...' : 'Create Buyer Account & Continue'}
                   </button>
                 </form>
-              ) : createType === 'leader' && !isInitialized ? (
+              ) : createType === 'leader' ? (
                 <form onSubmit={setupForm.handleSubmit(onSetupSubmit)} className="space-y-4">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[#18221D]">
                     <UserPlus className="w-4 h-4 text-[#0F5C52]" />
-                    <span>Create SHG Group &amp; Leader Account</span>
+                    <span>Register SHG Leader Account</span>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-medium text-[#18221D] mb-1">SHG Group Name *</label>
-                    <input
-                      {...setupForm.register('group_name')}
-                      placeholder="e.g., Nari Shakti Mahila SHG"
-                      className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
-                    />
-                    {setupForm.formState.errors.group_name && (
-                      <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.group_name.message}</p>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-[#18221D] mb-1">Village / City</label>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">Leader Full Name *</label>
                       <input
-                        {...setupForm.register('village_or_city')}
+                        {...setupForm.register('leader_name')}
+                        placeholder="e.g., Sunita Devi"
+                        className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+                      />
+                      {setupForm.formState.errors.leader_name && (
+                        <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.leader_name.message}</p>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">Phone Number</label>
+                      <input
+                        {...setupForm.register('phone')}
+                        placeholder="e.g., 9876543210"
                         className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
                       />
                     </div>
-                    <div>
-                      <label className="block text-xs font-medium text-[#18221D] mb-1">State</label>
-                      <input
-                        {...setupForm.register('state')}
-                        className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-[#18221D] mb-1">Leader Full Name *</label>
-                    <input
-                      {...setupForm.register('leader_name')}
-                      placeholder="e.g., Sunita Devi"
-                      className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
-                    />
-                    {setupForm.formState.errors.leader_name && (
-                      <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.leader_name.message}</p>
-                    )}
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
@@ -621,6 +678,7 @@ export function LoginPage() {
                       <input
                         type="email"
                         {...setupForm.register('email')}
+                        placeholder="leader@example.org"
                         className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
                       />
                       {setupForm.formState.errors.email && (
@@ -658,7 +716,7 @@ export function LoginPage() {
                     disabled={setupForm.formState.isSubmitting || googleLoading}
                     className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md transition-colors disabled:opacity-60"
                   >
-                    {setupForm.formState.isSubmitting ? 'Creating Group...' : 'Create Group & Sign In'}
+                    {setupForm.formState.isSubmitting ? 'Creating Group...' : 'Create SHG Group & Sign In'}
                   </button>
                 </form>
               ) : (
@@ -667,6 +725,26 @@ export function LoginPage() {
                     <UserPlus className="w-4 h-4 text-[#0F5C52]" />
                     <span>Create SHG Member Account</span>
                   </div>
+
+                  {shgGroups && shgGroups.length > 0 && (
+                    <div>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">
+                        SHG Group (optional — or your Leader can add you after signup)
+                      </label>
+                      <select
+                        {...memberForm.register('group_id')}
+                        className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md bg-white"
+                      >
+                        <option value="">Default / Let my SHG Leader add me later</option>
+                        {shgGroups.map((g) => (
+                          <option key={g.id} value={String(g.id)}>
+                            {g.name}
+                            {g.village_or_city ? ` (${g.village_or_city})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
