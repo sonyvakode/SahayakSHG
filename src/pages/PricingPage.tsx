@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { AlertBanner, PageHeader, StatMetric, SurfaceCard } from '../components/ui/CommonUI';
 import { apiRequest } from '../services/api';
-import type { OrderItem, PricingBreakdown } from '../types';
+import type { OrderItem, PricingAIRecommendation, PricingBreakdown } from '../types';
 import { formatINR } from '../utils/format';
 import { useUiText } from '../i18n/useUiText';
 
@@ -20,9 +20,37 @@ export function PricingPage() {
   const [quantity, setQuantity] = useState(500);
   const [markupPct, setMarkupPct] = useState(20);
   const [customSellingPrice, setCustomSellingPrice] = useState<string>('');
+  const [productContext, setProductContext] = useState('');
+  const [productDescription, setProductDescription] = useState('');
+  const [buyerTargetPrice, setBuyerTargetPrice] = useState('');
   const [result, setResult] = useState<PricingBreakdown | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [aiRecommendationContext, setAiRecommendationContext] = useState<string | null>(null);
+  const pricingRequest = {
+    material_cost: Number(materialCost) || 0,
+    labour_cost: Number(labourCost) || 0,
+    overhead_cost: Number(overheadCost) || 0,
+    additional_cost: Number(additionalCost) || 0,
+    quantity: Math.max(1, Number(quantity) || 1),
+    markup_percentage: Number(markupPct) || 0,
+    product_name: productContext || null,
+    product_description: productDescription || null,
+    buyer_target_price: buyerTargetPrice !== '' ? Number(buyerTargetPrice) : null,
+  };
+  const pricingInputKey = JSON.stringify(pricingRequest);
+  const aiPricingMutation = useMutation({
+    mutationFn: (request: typeof pricingRequest) =>
+      apiRequest<PricingAIRecommendation>('/api/pricing/ai-recommend', {
+        method: 'POST',
+        body: JSON.stringify(request),
+      }),
+    onError: (err) => setErrorMsg(err instanceof Error ? err.message : 'AI pricing recommendation failed'),
+    onSuccess: (_data, request) => {
+      setErrorMsg(null);
+      setAiRecommendationContext(JSON.stringify(request));
+    },
+  });
 
   const { data: ordersData } = useQuery({
     queryKey: ['orders-for-pricing'],
@@ -33,6 +61,8 @@ export function PricingPage() {
     setSelectedOrderId(idStr);
     const o = ordersData?.items.find((item) => String(item.id) === idStr);
     if (o) {
+      setProductContext(o.product_name);
+      setProductDescription(o.product_description || '');
       setMaterialCost(o.material_cost_per_unit);
       setLabourCost(o.labour_cost_per_unit);
       setOverheadCost(o.overhead_cost_per_unit);
@@ -40,7 +70,17 @@ export function PricingPage() {
       setQuantity(o.quantity);
       setMarkupPct(o.markup_percentage);
       setCustomSellingPrice(String(o.selling_price));
+    } else {
+      setProductContext('');
+      setProductDescription('');
+      setBuyerTargetPrice('');
     }
+  };
+
+  const useAiSuggestion = (recommendation: PricingAIRecommendation) => {
+    setMarkupPct(recommendation.recommended_markup_percentage);
+    setCustomSellingPrice('');
+    setSaveMessage(null);
   };
 
   useEffect(() => {
@@ -108,8 +148,8 @@ export function PricingPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={tUi("Deterministic Pricing Engine")}
-        subtitle={tUi("Calculate unit cost, recommended price, break-even price, markup vs. profit margin, and save directly to an order.")}
+        title={tUi("AI-Assisted Pricing")}
+        subtitle={tUi("Get an AI markup recommendation grounded in your entered costs, then verify every price with the deterministic calculator.")}
       />
 
       {saveMessage && <AlertBanner tone="success" message={saveMessage} />}
@@ -216,6 +256,39 @@ export function PricingPage() {
             </div>
 
             <div>
+              <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Product context (optional)")}</label>
+              <input
+                value={productContext}
+                onChange={(e) => setProductContext(e.target.value)}
+                maxLength={160}
+                placeholder={tUi("e.g., hand-embroidered cotton tote")}
+                className="w-full min-h-[40px] px-3 py-1.5 text-sm border border-[#DCE3DC] rounded-md"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Product details (optional)")}</label>
+              <textarea
+                value={productDescription}
+                onChange={(e) => setProductDescription(e.target.value)}
+                maxLength={2000}
+                rows={2}
+                placeholder={tUi("Describe customization, complexity, or finish")}
+                className="w-full px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Buyer target price / unit (optional, ₹)")}</label>
+              <input
+                type="number"
+                min={0}
+                step="0.5"
+                value={buyerTargetPrice}
+                onChange={(e) => setBuyerTargetPrice(e.target.value)}
+                className="w-full min-h-[40px] px-3 py-1.5 text-sm font-mono-num border border-[#DCE3DC] rounded-md"
+              />
+            </div>
+
+            <div>
               <label className="block text-xs font-medium text-[#18221D] mb-1">
                 {tUi("Custom Selling Price / Unit (₹) — leave blank for recommended")}
               </label>
@@ -229,6 +302,39 @@ export function PricingPage() {
                 className="w-full min-h-[40px] px-3 py-1.5 text-sm font-mono-num border border-[#DCE3DC] rounded-md"
               />
             </div>
+
+            <button
+              type="button"
+              onClick={() => aiPricingMutation.mutate(pricingRequest)}
+              disabled={aiPricingMutation.isPending}
+              className="w-full min-h-[44px] mt-1 px-4 py-2 text-sm font-semibold text-white bg-[#407056] hover:bg-[#315842] disabled:opacity-50 rounded-md"
+            >
+              {aiPricingMutation.isPending ? tUi("Getting AI recommendation...") : tUi("Get AI pricing recommendation")}
+            </button>
+
+            {aiPricingMutation.data && aiRecommendationContext === pricingInputKey && (
+              <div className="rounded-md border border-[#DCE3DC] bg-[#F5F8F5] p-3 space-y-2 text-sm">
+                <p className="font-semibold text-[#18221D]">
+                  {tUi("Suggested")}: {aiPricingMutation.data.recommended_markup_percentage}% {tUi("markup")} · {formatINR(aiPricingMutation.data.recommended_price_per_unit)} / {tUi("unit")}
+                </p>
+                <p className="text-[#526058]">{aiPricingMutation.data.rationale}</p>
+                {aiPricingMutation.data.considerations.length > 0 && (
+                  <ul className="list-disc pl-5 text-xs text-[#526058]">
+                    {aiPricingMutation.data.considerations.map((item, index) => <li key={index}>{item}</li>)}
+                  </ul>
+                )}
+                <p className="text-xs text-[#526058]">
+                  {tUi("AI advice uses only the information entered here; it does not check live market prices.")}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => useAiSuggestion(aiPricingMutation.data)}
+                  className="min-h-[40px] px-3 py-1.5 text-sm font-semibold text-[#0F5C52] border border-[#0F5C52] rounded-md"
+                >
+                  {tUi("Use this markup")}
+                </button>
+              </div>
+            )}
 
             {selectedOrderId && (
               <button

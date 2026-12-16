@@ -308,6 +308,53 @@ export interface PricingBreakdown {
   };
 }
 
+export interface PricingAIRecommendation {
+  recommended_markup_percentage: number;
+  recommended_price_per_unit: number;
+  total_cost_per_unit: number;
+  expected_profit_per_unit: number;
+  expected_total_profit: number;
+  profit_margin_pct: number;
+  rationale: string;
+  considerations: string[];
+  model_used: string;
+  market_data_used: boolean;
+}
+
+export type QualityCriterionKey =
+  | 'workmanship'
+  | 'specification_compliance'
+  | 'material_construction'
+  | 'function_durability'
+  | 'cleanliness_packaging';
+
+export interface QualityScorecardRatings {
+  workmanship: number;
+  specification_compliance: number;
+  material_construction: number;
+  function_durability: number;
+  cleanliness_packaging: number;
+}
+
+export interface QualityScorecardDefinition {
+  version: string;
+  pass_score: number;
+  minimum_criterion_rating: number;
+  criteria: Array<{
+    key: QualityCriterionKey;
+    name: string;
+    weight: number;
+    guidance: string;
+  }>;
+}
+
+export interface QualityScorecardResult {
+  version: string;
+  ratings: QualityScorecardRatings;
+  score: number;
+  recommendation: 'meets_standard' | 'review_or_rework';
+}
+
 export interface RiskPredictionResult {
   order_id: number;
   order_code: string;

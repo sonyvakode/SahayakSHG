@@ -27,12 +27,14 @@ from backend.app.schemas.schemas import (
     OrderApprovalRequest,
     OrderCreate,
     OrderUpdate,
+    PricingAIRecommendRequest,
     PricingCalculateRequest,
     PricingSaveRequest,
     VoiceExtractRequest,
 )
 from backend.app.services.audit_service import create_notification, record_approval, record_audit_log
 from backend.app.services.monitoring_service import compute_order_monitoring_snapshot
+from backend.app.services.pricing_ai_service import recommend_pricing
 from backend.app.services.pricing_service import calculate_pricing_breakdown
 
 router = APIRouter(tags=["Orders, AI Extraction, Pricing & Dashboard"])
@@ -304,6 +306,15 @@ def calculate_pricing(
         markup_percentage=payload.markup_percentage,
         custom_selling_price=payload.custom_selling_price,
     )
+
+
+@router.post("/pricing/ai-recommend")
+def ai_recommend_pricing(
+    payload: PricingAIRecommendRequest,
+    leader: User = Depends(require_leader),
+):
+    ai_rate_limiter.check(f"ai_pricing:{leader.id}")
+    return recommend_pricing(payload)
 
 
 @router.post("/pricing/save")

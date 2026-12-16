@@ -264,6 +264,7 @@ class QualityInspection(Base):
     inspector_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     approval_status = Column(String(30), nullable=False, default="approved")
     notes = Column(Text, nullable=True)
+    scorecard_json = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 

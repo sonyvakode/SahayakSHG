@@ -1,4 +1,5 @@
 from sqlalchemy import create_engine, event
+from sqlalchemy import inspect as sqlalchemy_inspect
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from backend.app.core.config import settings
@@ -90,3 +91,8 @@ def init_db() -> None:
 
     Base.metadata.create_all(bind=engine)
     _ensure_sqlite_columns()
+    if "scorecard_json" not in {
+        column["name"] for column in sqlalchemy_inspect(engine).get_columns("quality_inspections")
+    }:
+        with engine.begin() as conn:
+            conn.exec_driver_sql("ALTER TABLE quality_inspections ADD COLUMN scorecard_json TEXT")

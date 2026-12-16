@@ -175,6 +175,66 @@ def test_pricing_distinguishes_markup_and_margin(client: TestClient):
     assert below_res.json()["below_cost_warning"] is True
 
 
+def test_ai_pricing_recommendation_returns_cost_verified_price(client: TestClient, monkeypatch):
+    from backend.app.core.config import settings
+    from backend.app.services import pricing_ai_service
+
+    class FakeResponse:
+        text = '{"recommended_markup_percentage": 35, "rationale": "The provided costs and quantity support this planning markup.", "considerations": ["Confirm any buyer budget before quoting."]}'
+
+    class FakeModels:
+        @staticmethod
+        def generate_content(**_kwargs):
+            return FakeResponse()
+
+    class FakeClient:
+        def __init__(self, **_kwargs):
+            self.models = FakeModels()
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(pricing_ai_service.genai, "Client", FakeClient)
+    token = _bootstrap_leader(client)
+    response = client.post(
+        "/api/pricing/ai-recommend",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "material_cost": 100,
+            "labour_cost": 50,
+            "overhead_cost": 10,
+            "quantity": 100,
+            "markup_percentage": 20,
+            "product_name": "Cotton bag",
+        },
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["recommended_markup_percentage"] == 35
+    assert data["total_cost_per_unit"] == 160
+    assert data["recommended_price_per_unit"] == 216
+    assert data["expected_total_profit"] == 5600
+    assert data["market_data_used"] is False
+
+
+def test_ai_pricing_recommendation_requires_configured_key(client: TestClient, monkeypatch):
+    from backend.app.core.config import settings
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", None)
+    token = _bootstrap_leader(client)
+    response = client.post(
+        "/api/pricing/ai-recommend",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "material_cost": 100,
+            "labour_cost": 50,
+            "overhead_cost": 10,
+            "quantity": 100,
+            "markup_percentage": 20,
+        },
+    )
+    assert response.status_code == 503
+
+
 def test_end_to_end_order_allocation_production_quality_earnings_payout_reconciliation_risk(client: TestClient):
     leader_token = _bootstrap_leader(client)
     hdr = {"Authorization": f"Bearer {leader_token}"}
@@ -309,9 +369,24 @@ def test_end_to_end_order_allocation_production_quality_earnings_payout_reconcil
             "accepted_quantity": 180,
             "rejected_quantity": 20,
             "rejection_reason": "Loose stitch",
+            "scorecard_ratings": {
+                "workmanship": 5,
+                "specification_compliance": 4,
+                "material_construction": 4,
+                "function_durability": 3,
+                "cleanliness_packaging": 5,
+            },
         },
     )
     assert ok_qi.status_code == 201
+    assert ok_qi.json()["scorecard"]["score"] == 85
+    assert ok_qi.json()["scorecard"]["recommendation"] == "meets_standard"
+    scorecard_response = client.get("/api/quality/scorecard", headers=hdr)
+    assert scorecard_response.status_code == 200
+    assert [criterion["weight"] for criterion in scorecard_response.json()["criteria"]] == [30, 25, 20, 15, 10]
+    history = client.get("/api/quality", headers=hdr)
+    assert history.status_code == 200
+    assert history.json()[0]["scorecard"]["ratings"]["workmanship"] == 5
     # 180 * ₹25 = ₹4,500
     assert ok_qi.json()["updated_member_earnings"] == 4500.0
 

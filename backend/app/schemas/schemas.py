@@ -171,6 +171,20 @@ class PricingSaveRequest(PricingCalculateRequest):
     order_id: int
 
 
+class PricingAIRecommendRequest(PricingCalculateRequest):
+    product_name: Optional[str] = Field(default=None, max_length=160)
+    product_description: Optional[str] = Field(default=None, max_length=2000)
+    buyer_target_price: Optional[float] = Field(default=None, ge=0)
+
+
+class QualityScorecardRatings(BaseModel):
+    workmanship: int = Field(ge=1, le=5)
+    specification_compliance: int = Field(ge=1, le=5)
+    material_construction: int = Field(ge=1, le=5)
+    function_durability: int = Field(ge=1, le=5)
+    cleanliness_packaging: int = Field(ge=1, le=5)
+
+
 # --- Orders ---
 class OrderCreate(BaseModel):
     buyer_name: str = Field(min_length=2, max_length=160)
@@ -313,6 +327,7 @@ class QualityInspectionCreate(BaseModel):
     rejection_reason: Optional[str] = Field(default=None, max_length=500)
     inspection_date: Optional[date] = None
     notes: Optional[str] = Field(default=None, max_length=1000)
+    scorecard_ratings: Optional[QualityScorecardRatings] = None
 
     @field_validator("rejected_quantity")
     @classmethod

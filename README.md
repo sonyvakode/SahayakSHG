@@ -49,8 +49,15 @@ The platform provides a unified workflow where customers request products, leade
 ### Quality Inspection
 - Record inspected quantities.
 - Track accepted and rejected items.
+- Use a shared weighted scorecard for workmanship (30%), order specification (25%), material/construction (20%), function/durability (15%), and cleanliness/packaging (10%).
+- Rate each criterion from 1 to 5; a score of at least 80/100 with no criterion below 3 recommends meeting the standard. Leaders still decide accepted and rejected quantities separately.
 - Manage rework.
 - Maintain quality records linked to production submissions.
+
+### AI-Assisted Pricing
+- Ask Gemini for an advisory markup recommendation using entered unit costs, quantity, product context, and an optional buyer target.
+- The final recommended unit price, profit, and margin are calculated by the deterministic backend pricing service.
+- AI recommendations do not use live market data and require `GEMINI_API_KEY`; review the advice before applying or saving it.
 
 ### AI/ML Deadline Risk Assessment
 - Assess potential order-delivery risks.

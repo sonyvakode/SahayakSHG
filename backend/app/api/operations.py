@@ -1,3 +1,4 @@
+import json
 import os
 import secrets
 from datetime import date
@@ -29,6 +30,7 @@ from backend.app.schemas.schemas import (
 from backend.app.services.audit_service import create_notification, record_approval, record_audit_log
 from backend.app.services.earnings_service import recalculate_member_order_earning
 from backend.app.services.monitoring_service import compute_order_monitoring_snapshot
+from backend.app.services.quality_scorecard import QUALITY_SCORECARD, calculate_quality_scorecard
 
 router = APIRouter(tags=["Production, Quality, Risk & Monitoring"])
 
@@ -341,9 +343,15 @@ def list_quality_inspections(
             "inspector_name": inspector.full_name if inspector else "Leader",
             "approval_status": r.approval_status,
             "notes": r.notes,
+            "scorecard": json.loads(r.scorecard_json) if r.scorecard_json else None,
             "created_at": r.created_at.isoformat(),
         })
     return results
+
+
+@router.get("/quality/scorecard")
+def get_quality_scorecard(_user: User = Depends(require_internal_user)):
+    return QUALITY_SCORECARD
 
 
 @router.post("/quality", status_code=status.HTTP_201_CREATED)
@@ -390,6 +398,11 @@ def submit_quality_inspection(
             detail=f"Only {available_to_inspect} uninspected produced units remain for this member on this order.",
         )
 
+    scorecard = (
+        calculate_quality_scorecard(payload.scorecard_ratings.model_dump())
+        if payload.scorecard_ratings
+        else None
+    )
     qi = QualityInspection(
         order_id=order.id,
         allocation_id=alloc.id,
@@ -402,6 +415,7 @@ def submit_quality_inspection(
         inspector_id=leader.id,
         approval_status="approved",
         notes=payload.notes,
+        scorecard_json=json.dumps(scorecard) if scorecard else None,
     )
     db.add(qi)
     db.flush()
@@ -467,6 +481,7 @@ def submit_quality_inspection(
         "id": qi.id,
         "accepted_quantity": qi.accepted_quantity,
         "rejected_quantity": qi.rejected_quantity,
+        "scorecard": scorecard,
         "updated_member_earnings": earning.total_earnings,
     }
 
