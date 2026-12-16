@@ -330,6 +330,22 @@ export function MemberPortalPage() {
         </div>
       </div>
 
+      <Link
+        to="/quality"
+        className="flex items-center justify-between gap-3 p-4 bg-white border border-[#DCE3DC] hover:border-[#0F5C52] rounded-xl transition-colors"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="w-10 h-10 rounded-xl flex items-center justify-center bg-[#EEF7F0] text-[#15803D] shrink-0">
+            <CheckCircle2 className="w-5 h-5" />
+          </span>
+          <div className="min-w-0">
+            <div className="text-sm font-bold text-[#18221D]">{tUi("Shared Quality Scorecard")}</div>
+            <div className="text-xs text-[#526058]">{tUi("See the standards used to inspect your work and review your results.")}</div>
+          </div>
+        </div>
+        <span className="text-xs font-semibold text-[#0F5C52] shrink-0">{tUi("View Scorecard")} →</span>
+      </Link>
+
       {/* Assigned Orders List */}
       <SurfaceCard title={t('member.assigned_work')}>
         {isLoading ? (

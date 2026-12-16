@@ -125,6 +125,12 @@ export function DashboardPage() {
               >
                 {tUi("Create First Order")}
               </Link>
+              <Link
+                to="/quality"
+                className="px-4 py-2.5 text-sm font-semibold bg-white text-[#0F5C52] border border-[#0F5C52] rounded-xl"
+              >
+                {tUi("View Quality Scorecard")}
+              </Link>
             </div>
           }
         />
@@ -269,9 +275,14 @@ export function DashboardPage() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-[#18221D]">{tUi("Active Orders")}</h2>
-          <Link to="/orders" className="text-xs font-semibold text-[#0F5C52] hover:underline">
-            {tUi("View All Orders")}
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link to="/quality" className="text-xs font-semibold text-[#0F5C52] hover:underline">
+              {tUi("Quality Scorecard")}
+            </Link>
+            <Link to="/orders" className="text-xs font-semibold text-[#0F5C52] hover:underline">
+              {tUi("View All Orders")}
+            </Link>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
