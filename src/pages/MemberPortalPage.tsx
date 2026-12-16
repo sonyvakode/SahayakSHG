@@ -19,6 +19,7 @@ import { apiRequest } from '../services/api';
 import { generateClientSubmissionId, loadCachedView, saveCachedView } from '../services/offlineSync';
 import type { AllocationItem, LanguageCode } from '../types';
 import { formatDate, formatINR } from '../utils/format';
+import { useUiText } from '../i18n/useUiText';
 
 interface MemberSummaryResponse {
   member: {
@@ -55,6 +56,7 @@ const QUALITY_BADGE_MAP: Record<string, { label: string; cls: string }> = {
 };
 
 export function MemberPortalPage() {
+  const tUi = useUiText();
   const { user } = useAuth();
   const { language, setLanguage, speakText, pauseSpeaking, resumeSpeaking, stopSpeaking, isSpeaking, isPaused, t } =
     useLanguage();
@@ -150,9 +152,9 @@ export function MemberPortalPage() {
     onSuccess: (res) => {
       setErrMsg(null);
       if (res && typeof res === 'object' && 'queued' in res) {
-        setMsg('Saved offline! Your completed work is queued and will sync automatically when connected.');
+        setMsg(tUi("Saved offline! Your completed work is queued and will sync automatically when connected."));
       } else {
-        setMsg('Completed units submitted! Your Group Leader will inspect the batch.');
+        setMsg(tUi("Completed units submitted! Your Group Leader will inspect the batch."));
         queryClient.invalidateQueries({ queryKey: ['member-allocations'] });
         queryClient.invalidateQueries({ queryKey: ['member-my-summary'] });
       }
@@ -182,14 +184,14 @@ export function MemberPortalPage() {
     <div className="space-y-6">
       <PageHeader
         title={`${user?.full_name || 'Member'} — ${t('member.portal_title')}`}
-        subtitle={`Member Code: ${user?.member_code || '—'} · View your assigned orders, submit completed work, review quality feedback, and track your earnings.`}
+        subtitle={(tUi("Member Code: ") + (user?.member_code || '—') + tUi(" · View your assigned orders, submit completed work, review quality feedback, and track your earnings."))}
         actions={
           <Link
             to="/member-earnings"
             className="min-h-[46px] px-4 py-2 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-lg flex items-center gap-2"
           >
             <Volume2 className="w-4 h-4" />
-            <span>Full Audio Earnings Page</span>
+            <span>{tUi("Full Audio Earnings Page")}</span>
           </Link>
         }
       />
@@ -217,7 +219,7 @@ export function MemberPortalPage() {
               </div>
             </div>
             <div className="text-right">
-              <div className="text-xs text-[#526058]">Personal Earnings</div>
+              <div className="text-xs text-[#526058]">{tUi("Personal Earnings")}</div>
               <div className="text-2xl font-bold font-mono-num text-[#0F5C52]">
                 {formatINR(mySummary?.totals.total_earnings ?? 0)}
               </div>
@@ -242,19 +244,19 @@ export function MemberPortalPage() {
           {mySummary && (
             <div className="grid grid-cols-3 gap-2.5 pt-1 text-xs">
               <div className="p-2.5 rounded-lg bg-[#FFF7ED] border border-[#FED7AA]">
-                <div className="text-[#C2410C]">Pending Approval</div>
+                <div className="text-[#C2410C]">{tUi("Pending Approval")}</div>
                 <div className="font-bold font-mono-num text-[#18221D] mt-0.5">
                   {formatINR(mySummary.totals.pending_amount)}
                 </div>
               </div>
               <div className="p-2.5 rounded-lg bg-[#F3F0FF] border border-[#DDD6FE]">
-                <div className="text-[#3B2F63]">Approved to Pay</div>
+                <div className="text-[#3B2F63]">{tUi("Approved to Pay")}</div>
                 <div className="font-bold font-mono-num text-[#18221D] mt-0.5">
                   {formatINR(mySummary.totals.approved_amount)}
                 </div>
               </div>
               <div className="p-2.5 rounded-lg bg-[#EEF7F0] border border-[#CFE6D4]">
-                <div className="text-[#15803D]">Paid to Member</div>
+                <div className="text-[#15803D]">{tUi("Paid to Member")}</div>
                 <div className="font-bold font-mono-num text-[#15803D] mt-0.5">
                   {formatINR(mySummary.totals.paid_amount)}
                 </div>
@@ -267,9 +269,9 @@ export function MemberPortalPage() {
         <div className="lg:col-span-5 bg-[#F3F0FF] border border-[#DDD6FE] rounded-xl p-5 flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-sm font-bold text-[#3B2F63]">Audio Earnings Summary</div>
+              <div className="text-sm font-bold text-[#3B2F63]">{tUi("Audio Earnings Summary")}</div>
               <span className="text-[11px] font-medium text-[#526058]">
-                {isSpeaking ? (isPaused ? 'Paused' : 'Playing') : 'Ready'}
+                {isSpeaking ? (isPaused ? tUi("Paused") : tUi("Playing")) : tUi("Ready")}
               </span>
             </div>
 
@@ -288,7 +290,7 @@ export function MemberPortalPage() {
                       : 'bg-white text-[#18221D] border-[#DDD6FE]'
                   }`}
                 >
-                  {opt.label}
+                  {tUi(opt.label)}
                 </button>
               ))}
             </div>
@@ -312,7 +314,7 @@ export function MemberPortalPage() {
               className="flex-1 min-h-[44px] px-4 py-2 text-xs font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] disabled:opacity-50 rounded-lg flex items-center justify-center gap-1.5"
             >
               {isSpeaking && !isPaused ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-              <span>{isSpeaking && !isPaused ? 'Pause Audio' : isPaused ? 'Resume Audio' : 'Listen Summary'}</span>
+              <span>{isSpeaking && !isPaused ? tUi("Pause Audio") : isPaused ? tUi("Resume Audio") : tUi("Listen Summary")}</span>
             </button>
             {isSpeaking && (
               <button
@@ -321,7 +323,7 @@ export function MemberPortalPage() {
                 className="min-h-[44px] px-3.5 py-2 text-xs font-semibold text-[#18221D] bg-white border border-[#DDD6FE] rounded-lg flex items-center justify-center gap-1"
               >
                 <Square className="w-3.5 h-3.5" />
-                <span>Stop</span>
+                <span>{tUi("Stop")}</span>
               </button>
             )}
           </div>
@@ -334,7 +336,7 @@ export function MemberPortalPage() {
           <LoadingRows rows={4} />
         ) : !allocations || allocations.length === 0 ? (
           <EmptyState
-            title="No orders assigned yet"
+            title={tUi("No orders assigned yet")}
             description="Once your Group Leader assigns work to you, it will appear here."
           />
         ) : (
@@ -354,7 +356,7 @@ export function MemberPortalPage() {
                         </span>
                       </div>
                       {a.buyer_name && (
-                        <div className="text-xs text-[#526058]">Buyer: {a.buyer_name}</div>
+                        <div className="text-xs text-[#526058]">{tUi("Buyer:")} {a.buyer_name}</div>
                       )}
                       {a.product_description && (
                         <div className="text-xs text-[#18221D]">{a.product_description}</div>
@@ -362,17 +364,17 @@ export function MemberPortalPage() {
                       <div className="text-xs text-[#526058] flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5">
                         <span className="inline-flex items-center gap-1">
                           <Clock className="w-3.5 h-3.5" />
-                          Deadline: <strong className="font-mono-num text-[#18221D]">{formatDate(a.delivery_deadline)}</strong>
+                          {tUi("Deadline:")} <strong className="font-mono-num text-[#18221D]">{formatDate(a.delivery_deadline)}</strong>
                         </span>
                         <span>
-                          Rate: <strong className="font-mono-num text-[#18221D]">{formatINR(a.payout_rate_per_unit)} / accepted {a.unit}</strong>
+                          {tUi("Rate:")} <strong className="font-mono-num text-[#18221D]">{formatINR(a.payout_rate_per_unit)} {tUi("/ accepted")} {a.unit}</strong>
                         </span>
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={`text-xs font-semibold px-2.5 py-1 rounded-md border ${qInfo.cls}`}>
-                        {qInfo.label}
+                        {tUi(qInfo.label)}
                       </span>
                       <StatusLabel status={a.payment_status || 'pending'} />
                     </div>
@@ -383,18 +385,18 @@ export function MemberPortalPage() {
                     <div className="bg-white border border-[#E2E6E2] rounded-lg p-3 space-y-1.5 text-xs">
                       {a.required_skills && a.required_skills.length > 0 && (
                         <div className="text-[#526058]">
-                          Required Skills:{' '}
+                          {tUi("Required Skills:")}{' '}
                           <span className="font-semibold text-[#18221D]">{a.required_skills.join(', ')}</span>
                         </div>
                       )}
                       {a.quality_requirements && (
                         <div className="text-[#526058]">
-                          Quality Spec: <span className="text-[#18221D]">{a.quality_requirements}</span>
+                          {tUi("Quality Spec:")} <span className="text-[#18221D]">{a.quality_requirements}</span>
                         </div>
                       )}
                       {a.assignment_notes && (
                         <div className="text-[#526058]">
-                          Leader Notes: <span className="font-medium text-[#0F5C52]">{a.assignment_notes}</span>
+                          {tUi("Leader Notes:")} <span className="font-medium text-[#0F5C52]">{a.assignment_notes}</span>
                         </div>
                       )}
                     </div>
@@ -403,31 +405,31 @@ export function MemberPortalPage() {
                   {/* Quantities & Order Earnings Grid */}
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center bg-white border border-[#DCE3DC] rounded-lg p-3 text-xs">
                     <div>
-                      <div className="text-[#526058]">Target Qty</div>
+                      <div className="text-[#526058]">{tUi("Target Qty")}</div>
                       <div className="font-mono-num font-bold text-sm text-[#18221D] mt-0.5">
                         {a.assigned_quantity} {a.unit}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[#526058]">Completed</div>
+                      <div className="text-[#526058]">{tUi("Completed")}</div>
                       <div className="font-mono-num font-bold text-sm text-[#18221D] mt-0.5">
                         {a.completed_quantity} {a.unit}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[#526058]">Remaining</div>
+                      <div className="text-[#526058]">{tUi("Remaining")}</div>
                       <div className="font-mono-num font-bold text-sm text-[#C2410C] mt-0.5">
                         {a.remaining_to_complete} {a.unit}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[#526058]">Accepted</div>
+                      <div className="text-[#526058]">{tUi("Accepted")}</div>
                       <div className="font-mono-num font-bold text-sm text-[#15803D] mt-0.5">
                         {a.accepted_quantity} {a.unit}
                       </div>
                     </div>
                     <div className="col-span-2 sm:col-span-1 bg-[#EEF7F0] rounded-md py-1 px-2">
-                      <div className="text-[#15803D]">Order Earnings</div>
+                      <div className="text-[#15803D]">{tUi("Order Earnings")}</div>
                       <div className="font-mono-num font-bold text-sm text-[#0F5C52] mt-0.5">
                         {formatINR(a.earning_amount ?? a.accepted_quantity * a.payout_rate_per_unit)}
                       </div>
@@ -440,10 +442,10 @@ export function MemberPortalPage() {
                       <AlertTriangle className="w-4 h-4 text-[#C2410C] shrink-0 mt-0.5" />
                       <div className="space-y-0.5">
                         <div className="font-semibold text-[#C2410C]">
-                          Rejected / Rework Units: <span className="font-mono-num">{a.rejected_quantity} {a.unit}</span>
+                          {tUi("Rejected / Rework Units:")} <span className="font-mono-num">{a.rejected_quantity} {a.unit}</span>
                         </div>
                         <div className="text-[#18221D]">
-                          Rework Requirements: {a.rework_notes || 'Please re-check stitching and handle finishing before resubmitting.'}
+                          {tUi("Rework Requirements:")} {a.rework_notes || 'Please re-check stitching and handle finishing before resubmitting.'}
                         </div>
                       </div>
                     </div>
@@ -452,7 +454,7 @@ export function MemberPortalPage() {
                   {a.quality_status === 'approved' && a.rejected_quantity === 0 && a.accepted_quantity > 0 && (
                     <div className="flex items-center gap-1.5 text-xs font-medium text-[#15803D]">
                       <CheckCircle2 className="w-4 h-4" />
-                      <span>All inspected units ({a.accepted_quantity} {a.unit}) passed quality verification.</span>
+                      <span>{tUi("All inspected units (")}{a.accepted_quantity} {a.unit}{tUi(") passed quality verification.")}</span>
                     </div>
                   )}
 
@@ -461,7 +463,7 @@ export function MemberPortalPage() {
                     <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
                       <div className="flex items-center gap-2">
                         <label htmlFor={`submit-units-${a.id}`} className="text-xs font-medium text-[#18221D]">
-                          Submit Completed Units:
+                          {tUi("Submit Completed Units:")}
                         </label>
                         <input
                           id={`submit-units-${a.id}`}

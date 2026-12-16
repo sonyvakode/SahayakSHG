@@ -7,8 +7,11 @@ import { z } from 'zod';
 import { ArrowLeft, ArrowRight, Lock, RefreshCw, Shield, ShoppingBag, UserPlus, Users } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { AlertBanner, MemberAvatar } from '../components/ui/CommonUI';
+import { LanguageSelector } from '../components/LanguageSelector';
+import { LanguageOptions } from '../components/LanguageOptions';
 import { apiRequest } from '../services/api';
 import type { LanguageCode, PublicSHGGroup, WorkspaceAccount } from '../types';
+import { useUiText } from '../i18n/useUiText';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email address'),
@@ -51,6 +54,7 @@ type MemberRegisterForm = z.infer<typeof memberRegisterSchema>;
 type CustomerRegisterForm = z.infer<typeof customerRegisterSchema>;
 
 export function LoginPage() {
+  const tUi = useUiText();
   const {
     backendUnavailable,
     backendEndpointMissing,
@@ -212,7 +216,7 @@ export function LoginPage() {
           type: 'manual',
           message: 'Enter your SHG Group Name below first before continuing with Google.',
         });
-        setErrorMsg('Please enter your SHG Group Name below first, then click Continue with Google as SHG Leader.');
+        setErrorMsg(tUi("Please enter your SHG Group Name below first, then click Continue with Google as SHG Leader."));
         return;
       }
     }
@@ -275,17 +279,20 @@ export function LoginPage() {
         <div className="mb-4 flex items-center justify-between gap-2">
           <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F5C52] hover:underline">
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to SahayakSHG Home</span>
+            <span>{tUi("Back to SahayakSHG Home")}</span>
           </Link>
-          <Link to="/catalog" className="text-xs font-semibold text-[#0F5C52] hover:underline">
-            Browse Product Catalog →
-          </Link>
+          <div className="flex items-center gap-3">
+            <LanguageSelector className="min-h-[38px] px-2.5 text-xs font-medium bg-white border border-[#DCE3DC] rounded-lg" />
+            <Link to="/catalog" className="text-xs font-semibold text-[#0F5C52] hover:underline">
+              {tUi("Browse Product Catalog →")}
+            </Link>
+          </div>
         </div>
         <div className="mb-6">
-          <div className="text-xs font-medium text-[#526058]">Women's Self-Help Group Operations</div>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#0F5C52]">SahayakSHG</h1>
+          <div className="text-xs font-medium text-[#526058]">{tUi("Women's Self-Help Group Operations")}</div>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#0F5C52]">{tUi("SahayakSHG")}</h1>
           <p className="mt-1 text-sm text-[#526058]">
-            Order intake, fair work allocation, quality inspection, and transparent member earnings.
+            {tUi("Order intake, fair work allocation, quality inspection, and transparent member earnings.")}
           </p>
         </div>
 
@@ -300,7 +307,7 @@ export function LoginPage() {
               mode === 'login' ? 'bg-white text-[#0F5C52] shadow-sm' : 'text-[#526058]'
             }`}
           >
-            Sign In
+            {tUi("Sign In")}
           </button>
           <button
             type="button"
@@ -312,7 +319,7 @@ export function LoginPage() {
               mode === 'create' ? 'bg-white text-[#0F5C52] shadow-sm' : 'text-[#526058]'
             }`}
           >
-            Create Account
+            {tUi("Create Account")}
           </button>
         </div>
 
@@ -321,7 +328,7 @@ export function LoginPage() {
             <div className="mb-4 space-y-2">
               <AlertBanner
                 tone="warning"
-                title={backendEndpointMissing ? 'Backend API Not Connected' : 'Connecting to Backend API'}
+                title={backendEndpointMissing ? tUi("Backend API Not Connected") : tUi("Connecting to Backend API")}
                 message={
                   backendEndpointMissing
                     ? 'The FastAPI /api backend is not responding on this domain. Redeploy with Vercel Python functions (vercel.json + api/index.py) or set VITE_API_BASE_URL.'
@@ -334,7 +341,7 @@ export function LoginPage() {
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F5C52] underline"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>Retry Now</span>
+                <span>{tUi("Retry Now")}</span>
               </button>
             </div>
           )}
@@ -371,41 +378,41 @@ export function LoginPage() {
                     d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
                   />
                 </svg>
-                <span>{googleLoading ? 'Signing in with Google...' : 'Continue with Google'}</span>
+                <span>{googleLoading ? tUi("Signing in with Google...") : tUi("Continue with Google")}</span>
               </button>
 
               <div className="relative flex items-center py-1">
                 <div className="flex-grow border-t border-[#E5ECE6]" />
-                <span className="mx-3 text-[11px] font-medium text-[#526058]">or sign in with email</span>
+                <span className="mx-3 text-[11px] font-medium text-[#526058]">{tUi("or sign in with email")}</span>
                 <div className="flex-grow border-t border-[#E5ECE6]" />
               </div>
 
               <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#18221D]">
                   <Lock className="w-4 h-4 text-[#0F5C52]" />
-                  <span>Sign In to Your Account</span>
+                  <span>{tUi("Sign In to Your Account")}</span>
                 </div>
 
                 <div>
                   <label htmlFor="login-email" className="block text-xs font-medium text-[#18221D] mb-1">
-                    Email Address
+                    {tUi("Email Address")}
                   </label>
                   <input
                     id="login-email"
                     type="email"
                     autoComplete="email"
                     {...loginForm.register('email')}
-                    placeholder="name@example.org"
+                    placeholder={tUi("name@example.org")}
                     className="w-full min-h-[44px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
                   />
                   {loginForm.formState.errors.email && (
-                    <p className="mt-1 text-xs text-[#B91C1C]">{loginForm.formState.errors.email.message}</p>
+                    <p className="mt-1 text-xs text-[#B91C1C]">{tUi(loginForm.formState.errors.email.message ?? '')}</p>
                   )}
                 </div>
 
                 <div>
                   <label htmlFor="login-password" className="block text-xs font-medium text-[#18221D] mb-1">
-                    Password
+                    {tUi("Password")}
                   </label>
                   <input
                     id="login-password"
@@ -415,7 +422,7 @@ export function LoginPage() {
                     className="w-full min-h-[44px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
                   />
                   {loginForm.formState.errors.password && (
-                    <p className="mt-1 text-xs text-[#B91C1C]">{loginForm.formState.errors.password.message}</p>
+                    <p className="mt-1 text-xs text-[#B91C1C]">{tUi(loginForm.formState.errors.password.message ?? '')}</p>
                   )}
                 </div>
 
@@ -424,11 +431,11 @@ export function LoginPage() {
                   disabled={loginForm.formState.isSubmitting || googleLoading}
                   className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md transition-colors disabled:opacity-60"
                 >
-                  {loginForm.formState.isSubmitting ? 'Signing In...' : 'Sign In'}
+                  {loginForm.formState.isSubmitting ? tUi("Signing In...") : tUi("Sign In")}
                 </button>
 
                 <div className="text-center text-xs text-[#526058]">
-                  New to SahayakSHG?{' '}
+                  {tUi("New to SahayakSHG?")}{' '}
                   <button
                     type="button"
                     onClick={() => {
@@ -437,7 +444,7 @@ export function LoginPage() {
                     }}
                     className="font-semibold text-[#0F5C52] hover:underline"
                   >
-                    Create an account
+                    {tUi("Create an account")}
                   </button>
                 </div>
               </form>
@@ -457,7 +464,7 @@ export function LoginPage() {
                       : 'text-[#526058] hover:text-[#18221D]'
                   }`}
                 >
-                  SHG Member
+                  {tUi("SHG Member")}
                 </button>
                 <button
                   type="button"
@@ -471,7 +478,7 @@ export function LoginPage() {
                       : 'text-[#526058] hover:text-[#18221D]'
                   }`}
                 >
-                  SHG Leader
+                  {tUi("SHG Leader")}
                 </button>
                 <button
                   type="button"
@@ -485,7 +492,7 @@ export function LoginPage() {
                       : 'text-[#526058] hover:text-[#18221D]'
                   }`}
                 >
-                  Customer / Buyer
+                  {tUi("Customer / Buyer")}
                 </button>
               </div>
 
@@ -493,33 +500,33 @@ export function LoginPage() {
                 <div className="p-3.5 bg-[#FAF8F4] border border-[#DCE3DC] rounded-lg space-y-3">
                   <div className="flex items-center gap-2 text-xs font-semibold text-[#0F5C52]">
                     <Shield className="w-4 h-4 shrink-0" />
-                    <span>New SHG Group Details (required for Leader registration)</span>
+                    <span>{tUi("New SHG Group Details (required for Leader registration)")}</span>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#18221D] mb-1">SHG Group Name *</label>
+                    <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("SHG Group Name *")}</label>
                     <input
                       {...setupForm.register('group_name')}
-                      placeholder="e.g., Nari Shakti Mahila SHG"
+                      placeholder={tUi("e.g., Nari Shakti Mahila SHG")}
                       className="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-[#DCE3DC] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
                     />
                     {setupForm.formState.errors.group_name && (
-                      <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.group_name.message}</p>
+                      <p className="mt-1 text-xs text-[#B91C1C]">{tUi(setupForm.formState.errors.group_name.message ?? '')}</p>
                     )}
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-[#18221D] mb-1">Village / City</label>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Village / City")}</label>
                       <input
                         {...setupForm.register('village_or_city')}
-                        placeholder="e.g., Warangal"
+                        placeholder={tUi("e.g., Warangal")}
                         className="w-full min-h-[40px] px-3 py-1.5 text-sm bg-white border border-[#DCE3DC] rounded-md"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#18221D] mb-1">State</label>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("State")}</label>
                       <input
                         {...setupForm.register('state')}
-                        placeholder="e.g., Telangana"
+                        placeholder={tUi("e.g., Telangana")}
                         className="w-full min-h-[40px] px-3 py-1.5 text-sm bg-white border border-[#DCE3DC] rounded-md"
                       />
                     </div>
@@ -553,18 +560,18 @@ export function LoginPage() {
                 </svg>
                 <span>
                   {googleLoading
-                    ? 'Connecting Google Account...'
+                    ? tUi("Connecting Google Account...")
                     : createType === 'customer'
-                    ? 'Continue with Google as Buyer'
+                    ? tUi("Continue with Google as Buyer")
                     : createType === 'leader'
-                    ? 'Continue with Google as SHG Leader'
-                    : 'Continue with Google as SHG Member'}
+                    ? tUi("Continue with Google as SHG Leader")
+                    : tUi("Continue with Google as SHG Member")}
                 </span>
               </button>
 
               <div className="relative flex items-center py-0.5">
                 <div className="flex-grow border-t border-[#E5ECE6]" />
-                <span className="mx-3 text-[11px] font-medium text-[#526058]">or register with email</span>
+                <span className="mx-3 text-[11px] font-medium text-[#526058]">{tUi("or register with email")}</span>
                 <div className="flex-grow border-t border-[#E5ECE6]" />
               </div>
 
@@ -572,26 +579,26 @@ export function LoginPage() {
                 <form onSubmit={customerForm.handleSubmit(onCustomerRegisterSubmit)} className="space-y-4">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[#18221D]">
                     <ShoppingBag className="w-4 h-4 text-[#0F5C52]" />
-                    <span>Create Customer / Buyer Account</span>
+                    <span>{tUi("Create Customer / Buyer Account")}</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-[#18221D] mb-1">Full Name *</label>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Full Name *")}</label>
                       <input
                         {...customerForm.register('full_name')}
-                        placeholder="e.g., Priya Nair"
+                        placeholder={tUi("e.g., Priya Nair")}
                         className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
                       />
                       {customerForm.formState.errors.full_name && (
-                        <p className="mt-1 text-xs text-[#B91C1C]">{customerForm.formState.errors.full_name.message}</p>
+                        <p className="mt-1 text-xs text-[#B91C1C]">{tUi(customerForm.formState.errors.full_name.message ?? '')}</p>
                       )}
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#18221D] mb-1">Organization / Store</label>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Organization / Store")}</label>
                       <input
                         {...customerForm.register('organization_name')}
-                        placeholder="e.g., Green Craft Retail"
+                        placeholder={tUi("e.g., Green Craft Retail")}
                         className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
                       />
                     </div>
@@ -599,39 +606,39 @@ export function LoginPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-[#18221D] mb-1">Phone Number *</label>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Phone Number *")}</label>
                       <input
                         {...customerForm.register('phone')}
-                        placeholder="e.g., 9876543210"
+                        placeholder={tUi("e.g., 9876543210")}
                         className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
                       />
                       {customerForm.formState.errors.phone && (
-                        <p className="mt-1 text-xs text-[#B91C1C]">{customerForm.formState.errors.phone.message}</p>
+                        <p className="mt-1 text-xs text-[#B91C1C]">{tUi(customerForm.formState.errors.phone.message ?? '')}</p>
                       )}
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#18221D] mb-1">Email Address *</label>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Email Address *")}</label>
                       <input
                         type="email"
                         {...customerForm.register('email')}
-                        placeholder="buyer@company.org"
+                        placeholder={tUi("buyer@company.org")}
                         className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
                       />
                       {customerForm.formState.errors.email && (
-                        <p className="mt-1 text-xs text-[#B91C1C]">{customerForm.formState.errors.email.message}</p>
+                        <p className="mt-1 text-xs text-[#B91C1C]">{tUi(customerForm.formState.errors.email.message ?? '')}</p>
                       )}
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-[#18221D] mb-1">Password (min 8 chars) *</label>
+                    <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Password (min 8 chars) *")}</label>
                     <input
                       type="password"
                       {...customerForm.register('password')}
                       className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
                     />
                     {customerForm.formState.errors.password && (
-                      <p className="mt-1 text-xs text-[#B91C1C]">{customerForm.formState.errors.password.message}</p>
+                      <p className="mt-1 text-xs text-[#B91C1C]">{tUi(customerForm.formState.errors.password.message ?? '')}</p>
                     )}
                   </div>
 
@@ -640,33 +647,33 @@ export function LoginPage() {
                     disabled={customerForm.formState.isSubmitting || googleLoading}
                     className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md transition-colors disabled:opacity-60"
                   >
-                    {customerForm.formState.isSubmitting ? 'Creating Buyer Account...' : 'Create Buyer Account & Continue'}
+                    {customerForm.formState.isSubmitting ? tUi("Creating Buyer Account...") : tUi("Create Buyer Account & Continue")}
                   </button>
                 </form>
               ) : createType === 'leader' ? (
                 <form onSubmit={setupForm.handleSubmit(onSetupSubmit)} className="space-y-4">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[#18221D]">
                     <UserPlus className="w-4 h-4 text-[#0F5C52]" />
-                    <span>Register SHG Leader Account</span>
+                    <span>{tUi("Register SHG Leader Account")}</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-[#18221D] mb-1">Leader Full Name *</label>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Leader Full Name *")}</label>
                       <input
                         {...setupForm.register('leader_name')}
-                        placeholder="e.g., Sunita Devi"
+                        placeholder={tUi("e.g., Sunita Devi")}
                         className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
                       />
                       {setupForm.formState.errors.leader_name && (
-                        <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.leader_name.message}</p>
+                        <p className="mt-1 text-xs text-[#B91C1C]">{tUi(setupForm.formState.errors.leader_name.message ?? '')}</p>
                       )}
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#18221D] mb-1">Phone Number</label>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Phone Number")}</label>
                       <input
                         {...setupForm.register('phone')}
-                        placeholder="e.g., 9876543210"
+                        placeholder={tUi("e.g., 9876543210")}
                         className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
                       />
                     </div>
@@ -674,40 +681,37 @@ export function LoginPage() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-[#18221D] mb-1">Email *</label>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Email *")}</label>
                       <input
                         type="email"
                         {...setupForm.register('email')}
-                        placeholder="leader@example.org"
+                        placeholder={tUi("leader@example.org")}
                         className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
                       />
                       {setupForm.formState.errors.email && (
-                        <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.email.message}</p>
+                        <p className="mt-1 text-xs text-[#B91C1C]">{tUi(setupForm.formState.errors.email.message ?? '')}</p>
                       )}
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#18221D] mb-1">Language</label>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Language")}</label>
                       <select
                         {...setupForm.register('preferred_language')}
                         className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md bg-white"
                       >
-                        <option value="en">English</option>
-                        <option value="hi">Hindi</option>
-                        <option value="te">Telugu</option>
-                        <option value="kn">Kannada</option>
+                        <LanguageOptions />
                       </select>
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-[#18221D] mb-1">Password (min 8 chars) *</label>
+                    <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Password (min 8 chars) *")}</label>
                     <input
                       type="password"
                       {...setupForm.register('password')}
                       className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
                     />
                     {setupForm.formState.errors.password && (
-                      <p className="mt-1 text-xs text-[#B91C1C]">{setupForm.formState.errors.password.message}</p>
+                      <p className="mt-1 text-xs text-[#B91C1C]">{tUi(setupForm.formState.errors.password.message ?? '')}</p>
                     )}
                   </div>
 
@@ -716,26 +720,26 @@ export function LoginPage() {
                     disabled={setupForm.formState.isSubmitting || googleLoading}
                     className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md transition-colors disabled:opacity-60"
                   >
-                    {setupForm.formState.isSubmitting ? 'Creating Group...' : 'Create SHG Group & Sign In'}
+                    {setupForm.formState.isSubmitting ? tUi("Creating Group...") : tUi("Create SHG Group & Sign In")}
                   </button>
                 </form>
               ) : (
                 <form onSubmit={memberForm.handleSubmit(onMemberRegisterSubmit)} className="space-y-4">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[#18221D]">
                     <UserPlus className="w-4 h-4 text-[#0F5C52]" />
-                    <span>Create SHG Member Account</span>
+                    <span>{tUi("Create SHG Member Account")}</span>
                   </div>
 
                   {shgGroups && shgGroups.length > 0 && (
                     <div>
                       <label className="block text-xs font-medium text-[#18221D] mb-1">
-                        SHG Group (optional — or your Leader can add you after signup)
+                        {tUi("SHG Group (optional — or your Leader can add you after signup)")}
                       </label>
                       <select
                         {...memberForm.register('group_id')}
                         className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md bg-white"
                       >
-                        <option value="">Default / Let my SHG Leader add me later</option>
+                        <option value="">{tUi("Default / Let my SHG Leader add me later")}</option>
                         {shgGroups.map((g) => (
                           <option key={g.id} value={String(g.id)}>
                             {g.name}
@@ -748,65 +752,62 @@ export function LoginPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-[#18221D] mb-1">Full Name *</label>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Full Name *")}</label>
                       <input
                         {...memberForm.register('full_name')}
-                        placeholder="e.g., Lakshmi Devi"
+                        placeholder={tUi("e.g., Lakshmi Devi")}
                         className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
                       />
                       {memberForm.formState.errors.full_name && (
-                        <p className="mt-1 text-xs text-[#B91C1C]">{memberForm.formState.errors.full_name.message}</p>
+                        <p className="mt-1 text-xs text-[#B91C1C]">{tUi(memberForm.formState.errors.full_name.message ?? '')}</p>
                       )}
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#18221D] mb-1">Phone Number *</label>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Phone Number *")}</label>
                       <input
                         {...memberForm.register('phone')}
-                        placeholder="e.g., 9876543210"
+                        placeholder={tUi("e.g., 9876543210")}
                         className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
                       />
                       {memberForm.formState.errors.phone && (
-                        <p className="mt-1 text-xs text-[#B91C1C]">{memberForm.formState.errors.phone.message}</p>
+                        <p className="mt-1 text-xs text-[#B91C1C]">{tUi(memberForm.formState.errors.phone.message ?? '')}</p>
                       )}
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-[#18221D] mb-1">Email Address *</label>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Email Address *")}</label>
                       <input
                         type="email"
                         {...memberForm.register('email')}
-                        placeholder="name@example.org"
+                        placeholder={tUi("name@example.org")}
                         className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
                       />
                       {memberForm.formState.errors.email && (
-                        <p className="mt-1 text-xs text-[#B91C1C]">{memberForm.formState.errors.email.message}</p>
+                        <p className="mt-1 text-xs text-[#B91C1C]">{tUi(memberForm.formState.errors.email.message ?? '')}</p>
                       )}
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#18221D] mb-1">Preferred Language</label>
+                      <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Preferred Language")}</label>
                       <select
                         {...memberForm.register('preferred_language')}
                         className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md bg-white"
                       >
-                        <option value="en">English</option>
-                        <option value="hi">Hindi</option>
-                        <option value="te">Telugu</option>
-                        <option value="kn">Kannada</option>
+                        <LanguageOptions />
                       </select>
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-[#18221D] mb-1">Password (min 8 chars) *</label>
+                    <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Password (min 8 chars) *")}</label>
                     <input
                       type="password"
                       {...memberForm.register('password')}
                       className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
                     />
                     {memberForm.formState.errors.password && (
-                      <p className="mt-1 text-xs text-[#B91C1C]">{memberForm.formState.errors.password.message}</p>
+                      <p className="mt-1 text-xs text-[#B91C1C]">{tUi(memberForm.formState.errors.password.message ?? '')}</p>
                     )}
                   </div>
 
@@ -815,7 +816,7 @@ export function LoginPage() {
                     disabled={memberForm.formState.isSubmitting || googleLoading}
                     className="w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md transition-colors disabled:opacity-60"
                   >
-                    {memberForm.formState.isSubmitting ? 'Creating Account...' : 'Create Account & Sign In'}
+                    {memberForm.formState.isSubmitting ? tUi("Creating Account...") : tUi("Create Account & Sign In")}
                   </button>
                 </form>
               )}
@@ -826,7 +827,7 @@ export function LoginPage() {
             <div className="mt-6 pt-5 border-t border-[#EEF2EE] space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="text-xs font-semibold text-[#18221D]">
-                  Switch Account · {workspaceAccounts?.group_name || "Sakhi Women's Self-Help Group"}
+                  {tUi("Switch Account ·")} {workspaceAccounts?.group_name || "Sakhi Women's Self-Help Group"}
                 </div>
               </div>
 
@@ -846,18 +847,18 @@ export function LoginPage() {
                           <Shield className="w-4 h-4 text-[#0F5C52] shrink-0" />
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-[#18221D] truncate">{leaderAcc.full_name}</div>
-                            <div className="text-[11px] text-[#526058]">Group Leader · Full Workspace</div>
+                            <div className="text-[11px] text-[#526058]">{tUi("Group Leader · Full Workspace")}</div>
                           </div>
                         </div>
                         <span className="text-[11px] font-semibold text-[#0F5C52] shrink-0">
-                          {switchingUserId === leaderAcc.user_id ? 'Opening...' : 'Open'}
+                          {switchingUserId === leaderAcc.user_id ? tUi("Opening...") : tUi("Open")}
                         </span>
                       </button>
                     ))}
 
                   <div className="pt-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#526058]">
                     <Users className="w-3.5 h-3.5 text-[#3B2F63]" />
-                    <span>Individual Worker Accounts</span>
+                    <span>{tUi("Individual Worker Accounts")}</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {workspaceAccounts.accounts
@@ -885,7 +886,7 @@ export function LoginPage() {
                     <>
                       <div className="pt-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#526058]">
                         <ShoppingBag className="w-3.5 h-3.5 text-[#0F5C52]" />
-                        <span>Customer / Buyer Portal</span>
+                        <span>{tUi("Customer / Buyer Portal")}</span>
                       </div>
                       {workspaceAccounts.accounts
                         .filter((a) => a.role === 'customer')
@@ -907,7 +908,7 @@ export function LoginPage() {
                               </div>
                             </div>
                             <span className="text-[11px] font-semibold text-[#3B2F63] shrink-0">
-                              {switchingUserId === custAcc.user_id ? 'Opening...' : 'Open Buyer View'}
+                              {switchingUserId === custAcc.user_id ? tUi("Opening...") : tUi("Open Buyer View")}
                             </span>
                           </button>
                         ))}
@@ -921,7 +922,7 @@ export function LoginPage() {
                   disabled={openingWorkspace}
                   className="w-full min-h-[42px] py-2 px-4 text-xs font-semibold text-[#0F5C52] bg-[#EEF4EF] hover:bg-[#DFE9E1] border border-[#DCE3DC] rounded-md transition-colors flex items-center justify-center gap-2"
                 >
-                  <span>{openingWorkspace ? 'Opening Workspace...' : 'Continue to Sakhi SHG Workspace'}</span>
+                  <span>{openingWorkspace ? tUi("Opening Workspace...") : tUi("Continue to Sakhi SHG Workspace")}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               )}

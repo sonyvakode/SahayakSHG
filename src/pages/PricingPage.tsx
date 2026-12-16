@@ -5,10 +5,12 @@ import { AlertBanner, PageHeader, StatMetric, SurfaceCard } from '../components/
 import { apiRequest } from '../services/api';
 import type { OrderItem, PricingBreakdown } from '../types';
 import { formatINR } from '../utils/format';
+import { useUiText } from '../i18n/useUiText';
 
 const COLORS = ['#0F5C52', '#407056', '#84A98C', '#C2410C'];
 
 export function PricingPage() {
+  const tUi = useUiText();
   const queryClient = useQueryClient();
   const [selectedOrderId, setSelectedOrderId] = useState<string>('');
   const [materialCost, setMaterialCost] = useState(100);
@@ -106,8 +108,8 @@ export function PricingPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Deterministic Pricing Engine"
-        subtitle="Calculate unit cost, recommended price, break-even price, markup vs. profit margin, and save directly to an order."
+        title={tUi("Deterministic Pricing Engine")}
+        subtitle={tUi("Calculate unit cost, recommended price, break-even price, markup vs. profit margin, and save directly to an order.")}
       />
 
       {saveMessage && <AlertBanner tone="success" message={saveMessage} />}
@@ -115,22 +117,22 @@ export function PricingPage() {
       {result?.below_cost_warning && (
         <AlertBanner
           tone="error"
-          title="Below-Cost Selling Price Warning"
+          title={tUi("Below-Cost Selling Price Warning")}
           message={`Selling price (${formatINR(result.selling_price_per_unit)}) is below total cost per unit (${formatINR(result.total_cost_per_unit)}). This order will incur a loss.`}
         />
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <SurfaceCard title="Cost & Markup Inputs" subtitle="All calculations verified by backend service">
+        <SurfaceCard title={tUi("Cost & Markup Inputs")} subtitle={tUi("All calculations verified by backend service")}>
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-[#18221D] mb-1">Load / Save to Order (Optional)</label>
+              <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Load / Save to Order (Optional)")}</label>
               <select
                 value={selectedOrderId}
                 onChange={(e) => handleSelectOrder(e.target.value)}
                 className="w-full min-h-[40px] px-3 py-1.5 text-sm bg-white border border-[#DCE3DC] rounded-md"
               >
-                <option value="">Standalone Calculation</option>
+                <option value="">{tUi("Standalone Calculation")}</option>
                 {(ordersData?.items || []).map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.order_code} · {o.product_name} ({o.quantity} {o.unit})
@@ -141,7 +143,7 @@ export function PricingPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#18221D] mb-1">Material Cost / Unit (₹)</label>
+                <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Material Cost / Unit (₹)")}</label>
                 <input
                   type="number"
                   min={0}
@@ -152,7 +154,7 @@ export function PricingPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#18221D] mb-1">Labour Cost / Unit (₹)</label>
+                <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Labour Cost / Unit (₹)")}</label>
                 <input
                   type="number"
                   min={0}
@@ -166,7 +168,7 @@ export function PricingPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#18221D] mb-1">Overhead / Unit (₹)</label>
+                <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Overhead / Unit (₹)")}</label>
                 <input
                   type="number"
                   min={0}
@@ -177,7 +179,7 @@ export function PricingPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#18221D] mb-1">Additional / Unit (₹)</label>
+                <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Additional / Unit (₹)")}</label>
                 <input
                   type="number"
                   min={0}
@@ -191,7 +193,7 @@ export function PricingPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#18221D] mb-1">Order Quantity</label>
+                <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Order Quantity")}</label>
                 <input
                   type="number"
                   min={1}
@@ -201,7 +203,7 @@ export function PricingPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#18221D] mb-1">Target Markup (%)</label>
+                <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Target Markup (%)")}</label>
                 <input
                   type="number"
                   min={0}
@@ -215,7 +217,7 @@ export function PricingPage() {
 
             <div>
               <label className="block text-xs font-medium text-[#18221D] mb-1">
-                Custom Selling Price / Unit (₹) — leave blank for recommended
+                {tUi("Custom Selling Price / Unit (₹) — leave blank for recommended")}
               </label>
               <input
                 type="number"
@@ -235,7 +237,7 @@ export function PricingPage() {
                 disabled={saveMutation.isPending}
                 className="w-full min-h-[44px] mt-2 px-4 py-2 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md"
               >
-                {saveMutation.isPending ? 'Saving...' : 'Save Pricing to Order'}
+                {saveMutation.isPending ? tUi("Saving...") : tUi("Save Pricing to Order")}
               </button>
             )}
           </div>
@@ -261,28 +263,28 @@ export function PricingPage() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <SurfaceCard title="Financial Summary & Margin vs. Markup">
+                <SurfaceCard title={tUi("Financial Summary & Margin vs. Markup")}>
                   <div className="space-y-2.5 text-sm">
                     <div className="flex justify-between py-1.5 border-b border-[#EEF2EE]">
-                      <span className="text-[#526058]">Total Order Cost</span>
+                      <span className="text-[#526058]">{tUi("Total Order Cost")}</span>
                       <span className="font-mono-num font-semibold">{formatINR(result.total_order_cost)}</span>
                     </div>
                     <div className="flex justify-between py-1.5 border-b border-[#EEF2EE]">
-                      <span className="text-[#526058]">Effective Order Revenue</span>
+                      <span className="text-[#526058]">{tUi("Effective Order Revenue")}</span>
                       <span className="font-mono-num font-semibold">{formatINR(result.effective_order_revenue)}</span>
                     </div>
                     <div className="flex justify-between py-1.5 border-b border-[#EEF2EE]">
-                      <span className="text-[#526058]">Realized Markup (Profit / Cost)</span>
+                      <span className="text-[#526058]">{tUi("Realized Markup (Profit / Cost)")}</span>
                       <span className="font-mono-num font-semibold">{result.realized_markup_pct}%</span>
                     </div>
                     <div className="flex justify-between py-1.5">
-                      <span className="text-[#526058]">Profit Margin (Profit / Selling Price)</span>
+                      <span className="text-[#526058]">{tUi("Profit Margin (Profit / Selling Price)")}</span>
                       <span className="font-mono-num font-semibold">{result.profit_margin_pct}%</span>
                     </div>
                   </div>
                 </SurfaceCard>
 
-                <SurfaceCard title="Total Order Cost Breakdown">
+                <SurfaceCard title={tUi("Total Order Cost Breakdown")}>
                   <div className="h-52 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>

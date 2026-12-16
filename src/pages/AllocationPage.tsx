@@ -11,6 +11,7 @@ import {
 import { apiRequest } from '../services/api';
 import type { AllocationItem, AllocationRecommendation, OrderItem } from '../types';
 import { formatDate } from '../utils/format';
+import { useUiText } from '../i18n/useUiText';
 
 interface EditableAllocationRow extends AllocationRecommendation {
   assigned_quantity: number;
@@ -19,6 +20,7 @@ interface EditableAllocationRow extends AllocationRecommendation {
 }
 
 export function AllocationPage() {
+  const tUi = useUiText();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -59,7 +61,7 @@ export function AllocationPage() {
       }),
     onSuccess: (res) => {
       setErrorMsg(null);
-      setStatusMsg('Suggested allocation generated. Review or edit quantities before approving.');
+      setStatusMsg(tUi("Suggested allocation generated. Review or edit quantities before approving."));
       setRows(
         res.recommendations.map((r) => ({
           ...r,
@@ -92,7 +94,7 @@ export function AllocationPage() {
     onSuccess: () => {
       setErrorMsg(null);
       setEditMode(false);
-      setStatusMsg('Draft allocation saved. Tap Approve Allocation to finalize.');
+      setStatusMsg(tUi("Draft allocation saved. Tap Approve Allocation to finalize."));
       queryClient.invalidateQueries({ queryKey: ['allocations', effectiveOrderId] });
       queryClient.invalidateQueries({ queryKey: ['orders'] });
     },
@@ -127,7 +129,7 @@ export function AllocationPage() {
       setConfirmApprove(false);
       setEditMode(false);
       setErrorMsg(null);
-      setStatusMsg('Work allocation approved for all assigned members.');
+      setStatusMsg(tUi("Work allocation approved for all assigned members."));
       queryClient.invalidateQueries({ queryKey: ['allocations', effectiveOrderId] });
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
@@ -162,16 +164,16 @@ export function AllocationPage() {
           type="button"
           onClick={() => navigate(-1)}
           className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#18221D] rounded-lg hover:bg-[#E8F3F1]"
-          aria-label="Back"
+          aria-label={tUi("Back")}
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <h1 className="text-base font-bold text-[#18221D]">Work Allocation</h1>
+        <h1 className="text-base font-bold text-[#18221D]">{tUi("Work Allocation")}</h1>
         <button
           type="button"
           onClick={() => navigate('/dashboard')}
           className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#526058] rounded-lg hover:bg-[#E8F3F1]"
-          aria-label="Close"
+          aria-label={tUi("Close")}
         >
           <X className="w-5 h-5" />
         </button>
@@ -188,7 +190,7 @@ export function AllocationPage() {
             setEditMode(false);
             setStatusMsg(null);
           }}
-          aria-label="Select order"
+          aria-label={tUi("Select order")}
           className="flex-1 min-h-[40px] px-3 py-1.5 text-sm bg-white border border-[#E2E6E2] rounded-xl font-medium"
         >
           {(ordersData?.items || []).map((o) => (
@@ -202,7 +204,7 @@ export function AllocationPage() {
             to={`/orders/${effectiveOrderId}`}
             className="min-h-[40px] px-3 py-1.5 text-xs font-semibold text-[#0F5C52] bg-[#E8F3F1] rounded-xl flex items-center"
           >
-            Progress →
+            {tUi("Progress →")}
           </Link>
         )}
       </div>
@@ -219,11 +221,11 @@ export function AllocationPage() {
             <div className="bg-white border border-[#E2E6E2] rounded-2xl p-4 space-y-3 shadow-xs">
               <div className="flex items-start justify-between text-xs">
                 <div>
-                  <div className="text-[#526058]">Order No.</div>
+                  <div className="text-[#526058]">{tUi("Order No.")}</div>
                   <div className="font-bold font-mono-num text-[#18221D] text-sm mt-0.5">{activeOrder.order_code}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-[#526058]">Delivery Date</div>
+                  <div className="text-[#526058]">{tUi("Delivery Date")}</div>
                   <div className="font-bold font-mono-num text-[#18221D] text-sm mt-0.5">
                     {formatDate(activeOrder.delivery_deadline)}
                   </div>
@@ -236,14 +238,14 @@ export function AllocationPage() {
                     <Package className="w-4 h-4" />
                   </span>
                   <div>
-                    <div className="text-[#526058]">Item</div>
+                    <div className="text-[#526058]">{tUi("Item")}</div>
                     <div className="font-bold text-sm text-[#18221D]">
                       {activeOrder.quantity} {activeOrder.product_name}
                     </div>
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-[#526058]">Total Qty</div>
+                  <div className="text-[#526058]">{tUi("Total Qty")}</div>
                   <div className="font-bold font-mono-num text-sm text-[#18221D]">{activeOrder.quantity}</div>
                 </div>
               </div>
@@ -253,7 +255,7 @@ export function AllocationPage() {
           {/* Allocate Work Header */}
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-[#18221D]">
-              Allocate Work ({displayMemberCount} Members)
+              {tUi("Allocate Work (")}{displayMemberCount} {tUi("Members)")}
             </h2>
             <button
               type="button"
@@ -262,7 +264,7 @@ export function AllocationPage() {
               className="text-xs font-semibold text-[#0F5C52] bg-[#E8F3F1] px-3 py-1.5 rounded-lg inline-flex items-center gap-1"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${recommendMutation.isPending ? 'animate-spin' : ''}`} />
-              <span>AI Suggest</span>
+              <span>{tUi("AI Suggest")}</span>
             </button>
           </div>
 
@@ -291,10 +293,10 @@ export function AllocationPage() {
                         <MemberAvatar name={r.member_name} />
                         <div className="min-w-0">
                           <div className="font-bold text-sm text-[#18221D] truncate">{r.member_name}</div>
-                          <div className="text-[11px] text-[#526058]">SHG Member</div>
+                          <div className="text-[11px] text-[#526058]">{tUi("SHG Member")}</div>
                           <div className={`text-[11px] font-semibold mt-0.5 flex items-center gap-1 ${overCap ? 'text-[#C2410C]' : 'text-[#15803D]'}`}>
                             <span className={`w-2 h-2 rounded-full ${overCap ? 'bg-[#C2410C]' : 'bg-[#15803D]'}`} />
-                            <span>{overCap ? 'Over Capacity' : 'On Track'}</span>
+                            <span>{overCap ? tUi("Over Capacity") : tUi("On Track")}</span>
                           </div>
                         </div>
                       </div>
@@ -339,7 +341,7 @@ export function AllocationPage() {
                               )
                             }
                           />
-                          <span>Approve Capacity Override (Free: {r.remaining_capacity})</span>
+                          <span>{tUi("Approve Capacity Override (Free:")} {r.remaining_capacity})</span>
                         </label>
                         {r.capacity_override && (
                           <input
@@ -349,7 +351,7 @@ export function AllocationPage() {
                                 prev.map((item, i) => (i === idx ? { ...item, override_reason: e.target.value } : item)),
                               )
                             }
-                            placeholder="Reason for override..."
+                            placeholder={tUi("Reason for override...")}
                             className="w-full min-h-[34px] px-2.5 py-1 border border-[#FED7AA] rounded-lg bg-white text-[#18221D]"
                           />
                         )}
@@ -373,11 +375,11 @@ export function AllocationPage() {
                       <div className="min-w-0">
                         <div className="font-bold text-sm text-[#18221D] truncate">{a.member_name}</div>
                         <div className="text-[11px] text-[#526058]">
-                          Done {a.completed_quantity}/{a.assigned_quantity}
+                          {tUi("Done")} {a.completed_quantity}/{a.assigned_quantity}
                         </div>
                         <div className="text-[11px] font-semibold text-[#15803D] mt-0.5 flex items-center gap-1">
                           <span className="w-2 h-2 rounded-full bg-[#15803D]" />
-                          <span>{a.status === 'approved' ? 'On Track' : 'Draft'}</span>
+                          <span>{a.status === 'approved' ? tUi("On Track") : tUi("Draft")}</span>
                         </div>
                       </div>
                     </div>
@@ -396,7 +398,7 @@ export function AllocationPage() {
             </div>
           ) : (
             <div className="bg-white border border-[#E2E6E2] rounded-2xl p-6 text-center text-sm text-[#526058]">
-              Tap <strong>AI Suggest</strong> above to allocate work across members.
+              {tUi("Tap")} <strong>{tUi("AI Suggest")}</strong> {tUi("above to allocate work across members.")}
             </div>
           )}
 
@@ -410,7 +412,7 @@ export function AllocationPage() {
                 className="min-h-[48px] px-4 py-2.5 text-sm font-bold text-[#0F5C52] bg-white border-2 border-[#0F5C52] hover:bg-[#E8F3F1] rounded-xl flex items-center justify-center gap-1.5"
               >
                 <Save className="w-4 h-4" />
-                <span>Save Draft</span>
+                <span>{tUi("Save Draft")}</span>
               </button>
             ) : (
               <button
@@ -418,7 +420,7 @@ export function AllocationPage() {
                 onClick={handleToggleEdit}
                 className="min-h-[48px] px-4 py-2.5 text-sm font-bold text-[#18221D] bg-white border border-[#D4DAD4] hover:bg-[#FAF8F4] rounded-xl"
               >
-                Edit Allocation
+                {tUi("Edit Allocation")}
               </button>
             )}
 
@@ -432,7 +434,7 @@ export function AllocationPage() {
               onClick={() => setConfirmApprove(true)}
               className="min-h-[48px] px-4 py-2.5 text-sm font-bold text-white bg-[#0F5C52] hover:bg-[#0B463E] disabled:opacity-45 rounded-xl shadow-sm"
             >
-              Approve Allocation
+              {tUi("Approve Allocation")}
             </button>
           </div>
         </>
@@ -440,7 +442,7 @@ export function AllocationPage() {
 
       <ConfirmDialog
         open={confirmApprove}
-        title="Approve Work Allocation"
+        title={tUi("Approve Work Allocation")}
         message="Approving this allocation assigns targets to all listed members and enables production tracking."
         confirmLabel="Approve Allocation"
         busy={approveMutation.isPending}

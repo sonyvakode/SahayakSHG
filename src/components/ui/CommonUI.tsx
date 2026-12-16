@@ -1,6 +1,8 @@
 import React from 'react';
 import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
+import { useLanguage } from '../../contexts/LanguageContext';
 import { formatStatusLabel, getStatusTone } from '../../utils/format';
+import { translateUiCopy } from '../../i18n/translations';
 
 export function PageHeader({
   title,
@@ -11,11 +13,12 @@ export function PageHeader({
   subtitle?: string;
   actions?: React.ReactNode;
 }) {
+  const { language } = useLanguage();
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#E2E6E2] pb-4 mb-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#18221D]">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-[#526058]">{subtitle}</p>}
+        <h1 className="text-2xl font-bold tracking-tight text-[#18221D]">{translateUiCopy(language, title)}</h1>
+        {subtitle && <p className="mt-1 text-sm text-[#526058]">{translateUiCopy(language, subtitle)}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
     </div>
@@ -35,13 +38,14 @@ export function SurfaceCard({
   subtitle?: string;
   action?: React.ReactNode;
 }) {
+  const { language } = useLanguage();
   return (
     <section className={`bg-white border border-[#E2E6E2] rounded-xl p-5 ${className}`}>
       {(title || action) && (
         <div className="flex flex-wrap items-start justify-between gap-3 mb-4 pb-3 border-b border-[#EFF2EF]">
           <div>
-            {title && <h2 className="text-base font-semibold text-[#18221D]">{title}</h2>}
-            {subtitle && <p className="text-xs text-[#526058] mt-0.5">{subtitle}</p>}
+            {title && <h2 className="text-base font-semibold text-[#18221D]">{translateUiCopy(language, title)}</h2>}
+            {subtitle && <p className="text-xs text-[#526058] mt-0.5">{translateUiCopy(language, subtitle)}</p>}
           </div>
           {action && <div className="shrink-0">{action}</div>}
         </div>
@@ -62,6 +66,7 @@ export function StatMetric({
   subtext?: string;
   tone?: 'neutral' | 'nominal' | 'warning' | 'danger' | 'lavender';
 }) {
+  const { language } = useLanguage();
   const toneText =
     tone === 'nominal'
       ? 'text-[#15803D]'
@@ -80,11 +85,11 @@ export function StatMetric({
 
   return (
     <div className={`border rounded-xl p-4 ${cardBg}`}>
-      <div className="text-xs font-medium text-[#526058]">{label}</div>
+      <div className="text-xs font-medium text-[#526058]">{translateUiCopy(language, label)}</div>
       <div className={`mt-1.5 text-2xl font-bold font-mono-num tabular-nums ${toneText}`}>
         {value}
       </div>
-      {subtext && <div className="mt-1 text-xs text-[#526058]">{subtext}</div>}
+      {subtext && <div className="mt-1 text-xs text-[#526058]">{translateUiCopy(language, subtext)}</div>}
     </div>
   );
 }
@@ -114,6 +119,7 @@ export function MemberAvatar({ name, size = 'md' }: { name: string; size?: 'sm' 
 }
 
 export function StatusLabel({ status }: { status: string }) {
+  const { language } = useLanguage();
   const tone = getStatusTone(status);
   const classes =
     tone === 'nominal'
@@ -128,7 +134,7 @@ export function StatusLabel({ status }: { status: string }) {
     <span
       className={`inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-md border whitespace-nowrap ${classes}`}
     >
-      {formatStatusLabel(status)}
+      {translateUiCopy(language, formatStatusLabel(status))}
     </span>
   );
 }
@@ -144,6 +150,7 @@ export function AlertBanner({
   message: string;
   action?: React.ReactNode;
 }) {
+  const { language } = useLanguage();
   const styles =
     tone === 'error'
       ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
@@ -160,8 +167,8 @@ export function AlertBanner({
       <div className="flex items-start gap-3">
         <Icon className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
         <div className="text-sm">
-          {title && <div className="font-semibold">{title}</div>}
-          <div>{message}</div>
+          {title && <div className="font-semibold">{translateUiCopy(language, title)}</div>}
+          <div>{translateUiCopy(language, message)}</div>
         </div>
       </div>
       {action && <div className="shrink-0">{action}</div>}
@@ -178,18 +185,20 @@ export function EmptyState({
   description: string;
   action?: React.ReactNode;
 }) {
+  const { language } = useLanguage();
   return (
     <div className="bg-white border border-[#E2E6E2] rounded-xl p-8 text-center">
-      <h3 className="text-base font-semibold text-[#18221D]">{title}</h3>
-      <p className="mt-1.5 text-sm text-[#526058] max-w-md mx-auto">{description}</p>
+      <h3 className="text-base font-semibold text-[#18221D]">{translateUiCopy(language, title)}</h3>
+      <p className="mt-1.5 text-sm text-[#526058] max-w-md mx-auto">{translateUiCopy(language, description)}</p>
       {action && <div className="mt-4 flex justify-center">{action}</div>}
     </div>
   );
 }
 
 export function LoadingRows({ rows = 4 }: { rows?: number }) {
+  const { language } = useLanguage();
   return (
-    <div className="space-y-3" aria-busy="true" aria-label="Loading">
+    <div className="space-y-3" aria-busy="true" aria-label={translateUiCopy(language, 'Loading')}>
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="h-11 bg-[#EFF2EF] rounded-lg animate-pulse" />
       ))}
@@ -214,12 +223,13 @@ export function ConfirmDialog({
   onCancel: () => void;
   busy?: boolean;
 }) {
+  const { language } = useLanguage();
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
       <div className="bg-white border border-[#E2E6E2] rounded-xl max-w-md w-full p-6 shadow-lg">
-        <h3 className="text-lg font-semibold text-[#18221D]">{title}</h3>
-        <p className="mt-2 text-sm text-[#526058]">{message}</p>
+        <h3 className="text-lg font-semibold text-[#18221D]">{translateUiCopy(language, title)}</h3>
+        <p className="mt-2 text-sm text-[#526058]">{translateUiCopy(language, message)}</p>
         <div className="mt-6 flex justify-end gap-3">
           <button
             type="button"
@@ -227,7 +237,7 @@ export function ConfirmDialog({
             disabled={busy}
             className="min-h-[44px] px-4 py-2 text-sm font-medium text-[#18221D] bg-[#E8F3F1] hover:bg-[#D7EAE6] rounded-lg transition-colors whitespace-nowrap"
           >
-            Cancel
+            {translateUiCopy(language, 'Cancel')}
           </button>
           <button
             type="button"
@@ -235,7 +245,7 @@ export function ConfirmDialog({
             disabled={busy}
             className="min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap"
           >
-            {busy ? 'Processing...' : confirmLabel}
+            {translateUiCopy(language, busy ? 'Processing...' : confirmLabel)}
           </button>
         </div>
       </div>

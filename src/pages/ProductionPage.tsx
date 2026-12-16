@@ -15,6 +15,7 @@ import { apiRequest, getInMemoryToken } from '../services/api';
 import { generateClientSubmissionId, loadCachedView, saveCachedView } from '../services/offlineSync';
 import type { AllocationItem } from '../types';
 import { formatDate } from '../utils/format';
+import { useUiText } from '../i18n/useUiText';
 
 interface ProductionRecord {
   id: number;
@@ -32,6 +33,7 @@ interface ProductionRecord {
 }
 
 export function ProductionPage() {
+  const tUi = useUiText();
   const { user } = useAuth();
   const { isOnline, queueProduction, pendingQueue } = useOffline();
   const queryClient = useQueryClient();
@@ -182,9 +184,9 @@ export function ProductionPage() {
     onSuccess: (res) => {
       setErrorMsg(null);
       if (res && typeof res === 'object' && 'queued' in res) {
-        setSuccessMsg('Saved offline. Your production update is queued and will sync automatically when online.');
+        setSuccessMsg(tUi("Saved offline. Your production update is queued and will sync automatically when online."));
       } else {
-        setSuccessMsg('Production progress submitted successfully.');
+        setSuccessMsg(tUi("Production progress submitted successfully."));
         queryClient.invalidateQueries({ queryKey: ['production-updates'] });
         queryClient.invalidateQueries({ queryKey: ['allocations-for-prod'] });
         queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
@@ -203,8 +205,8 @@ export function ProductionPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Production Tracking"
-        subtitle="Log completed units per assigned allocation, upload optional photo evidence, and review batch progress."
+        title={tUi("Production Tracking")}
+        subtitle={tUi("Log completed units per assigned allocation, upload optional photo evidence, and review batch progress.")}
       />
 
       {errorMsg && <AlertBanner tone="error" message={errorMsg} />}
@@ -219,15 +221,15 @@ export function ProductionPage() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <SurfaceCard title="Log Completed Production" subtitle="Validated against approved assignment limits">
+        <SurfaceCard title={tUi("Log Completed Production")} subtitle={tUi("Validated against approved assignment limits")}>
           {loadingAllocs ? (
             <LoadingRows rows={3} />
           ) : approvedAllocs.length === 0 ? (
-            <p className="text-sm text-[#526058]">No pending approved allocations available to log right now.</p>
+            <p className="text-sm text-[#526058]">{tUi("No pending approved allocations available to log right now.")}</p>
           ) : (
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-medium mb-1">Assigned Work Batch</label>
+                <label className="block text-xs font-medium mb-1">{tUi("Assigned Work Batch")}</label>
                 <select
                   value={activeAlloc?.id || ''}
                   onChange={(e) => setSelectedAllocId(e.target.value)}
@@ -235,7 +237,7 @@ export function ProductionPage() {
                 >
                   {approvedAllocs.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.order_code} · {a.product_name} — {a.member_name} ({a.remaining_to_complete} {a.unit} left)
+                      {a.order_code} · {a.product_name} — {a.member_name} ({a.remaining_to_complete} {a.unit} {tUi("left)")}
                     </option>
                   ))}
                 </select>
@@ -244,8 +246,8 @@ export function ProductionPage() {
               {activeAlloc && (
                 <div className="p-3 bg-[#FAF8F4] border border-[#DCE3DC] rounded text-xs space-y-1">
                   <div>
-                    Assigned: <strong className="font-mono-num">{activeAlloc.assigned_quantity}</strong> · Completed:{' '}
-                    <strong className="font-mono-num">{activeAlloc.completed_quantity}</strong> · Remaining:{' '}
+                    {tUi("Assigned:")} <strong className="font-mono-num">{activeAlloc.assigned_quantity}</strong> {tUi("· Completed:")}{' '}
+                    <strong className="font-mono-num">{activeAlloc.completed_quantity}</strong> {tUi("· Remaining:")}{' '}
                     <strong className="font-mono-num text-[#0F5C52]">{activeAlloc.remaining_to_complete}</strong>
                   </div>
                   <div className="h-2 bg-[#E3EBE4] rounded-full overflow-hidden">
@@ -255,7 +257,7 @@ export function ProductionPage() {
               )}
 
               <div>
-                <label className="block text-xs font-medium mb-1">Units Completed Today *</label>
+                <label className="block text-xs font-medium mb-1">{tUi("Units Completed Today *")}</label>
                 <input
                   type="number"
                   min={1}
@@ -267,21 +269,21 @@ export function ProductionPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium mb-1">Production Notes</label>
+                <label className="block text-xs font-medium mb-1">{tUi("Production Notes")}</label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Optional batch details..."
+                  placeholder={tUi("Optional batch details...")}
                   className="w-full px-3 py-2 text-sm border border-[#DCE3DC] rounded-md"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium mb-1">Photo Evidence (JPEG/PNG/WebP, max 5 MB)</label>
+                <label className="block text-xs font-medium mb-1">{tUi("Photo Evidence (JPEG/PNG/WebP, max 5 MB)")}</label>
                 <label className="flex items-center justify-center gap-2 min-h-[42px] px-3 py-2 text-xs font-medium border border-dashed border-[#9DB2A1] rounded-md bg-[#FAF8F4] cursor-pointer hover:bg-[#EEF4EF]">
                   <Camera className="w-4 h-4 text-[#0F5C52]" />
-                  <span>{uploading ? 'Uploading...' : photoMeta ? `Attached: ${photoMeta.photo_filename}` : 'Choose Photo'}</span>
+                  <span>{uploading ? tUi("Uploading...") : photoMeta ? (tUi("Attached: ") + (photoMeta.photo_filename)) : tUi("Choose Photo")}</span>
                   <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoUpload} className="hidden" />
                 </label>
               </div>
@@ -293,28 +295,28 @@ export function ProductionPage() {
                 className="w-full min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md flex items-center justify-center gap-2"
               >
                 <Upload className="w-4 h-4" />
-                <span>{submitMutation.isPending ? 'Submitting...' : 'Submit Production Update'}</span>
+                <span>{submitMutation.isPending ? tUi("Submitting...") : tUi("Submit Production Update")}</span>
               </button>
             </div>
           )}
         </SurfaceCard>
 
-        <SurfaceCard className="lg:col-span-2" title="Production Progress History">
+        <SurfaceCard className="lg:col-span-2" title={tUi("Production Progress History")}>
           {loadingUpdates ? (
             <LoadingRows rows={5} />
           ) : !updates || updates.length === 0 ? (
-            <EmptyState title="No production updates logged" description="Submit completed units from the form on the left." />
+            <EmptyState title={tUi("No production updates logged")} description="Submit completed units from the form on the left." />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-[#DCE3DC] text-xs font-semibold text-[#526058]">
-                    <th className="py-2 pr-3">Date</th>
-                    <th className="py-2 px-3">Order &amp; Member</th>
-                    <th className="py-2 px-3 text-right">Units</th>
-                    <th className="py-2 px-3">Evidence</th>
-                    <th className="py-2 px-3">Status</th>
-                    {user?.role === 'leader' && <th className="py-2 pl-3 text-right">Review</th>}
+                    <th className="py-2 pr-3">{tUi("Date")}</th>
+                    <th className="py-2 px-3">{tUi("Order & Member")}</th>
+                    <th className="py-2 px-3 text-right">{tUi("Units")}</th>
+                    <th className="py-2 px-3">{tUi("Evidence")}</th>
+                    <th className="py-2 px-3">{tUi("Status")}</th>
+                    {user?.role === 'leader' && <th className="py-2 pl-3 text-right">{tUi("Review")}</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EEF2EE]">
@@ -335,7 +337,7 @@ export function ProductionPage() {
                             onClick={() => handleViewPhoto(u.photo_filename!, `${u.order_code} · ${u.member_name}`)}
                             className="text-[#0F5C52] underline font-medium"
                           >
-                            View Photo
+                            {tUi("View Photo")}
                           </button>
                         ) : (
                           <span className="text-[#526058]">—</span>
@@ -353,7 +355,7 @@ export function ProductionPage() {
                               className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-[#EEF4EF] border border-[#DCE3DC] rounded"
                             >
                               <Check className="w-3.5 h-3.5" />
-                              <span>Mark Reviewed</span>
+                              <span>{tUi("Mark Reviewed")}</span>
                             </button>
                           )}
                         </td>
@@ -376,12 +378,12 @@ export function ProductionPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#EEF2EE] pb-2">
-              <div className="text-sm font-semibold text-[#18221D]">Production Photo Evidence — {photoPreviewLabel}</div>
+              <div className="text-sm font-semibold text-[#18221D]">{tUi("Production Photo Evidence —")} {photoPreviewLabel}</div>
               <button
                 type="button"
                 onClick={() => setPhotoPreviewUrl(null)}
                 className="p-1.5 rounded hover:bg-[#EEF4EF] text-[#526058]"
-                aria-label="Close preview"
+                aria-label={tUi("Close preview")}
               >
                 <X className="w-4 h-4" />
               </button>

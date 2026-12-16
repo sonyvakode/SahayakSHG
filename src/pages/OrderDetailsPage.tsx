@@ -22,6 +22,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { apiRequest } from '../services/api';
 import type { OrderItem, RiskPredictionResult } from '../types';
 import { formatDate, formatINR } from '../utils/format';
+import { useUiText } from '../i18n/useUiText';
 
 interface OrderDetailResponse extends OrderItem {
   allocations: Array<{
@@ -53,6 +54,7 @@ interface OrderDetailResponse extends OrderItem {
 }
 
 export function OrderDetailsPage() {
+  const tUi = useUiText();
   const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -129,7 +131,7 @@ export function OrderDetailsPage() {
       }),
     onSuccess: () => {
       setQiErr(null);
-      setQiMsg('Quality inspection saved and member earnings updated.');
+      setQiMsg(tUi("Quality inspection saved and member earnings updated."));
       setSubmittedQty(0);
       setAcceptedQty(0);
       setRejectedQty(0);
@@ -154,7 +156,7 @@ export function OrderDetailsPage() {
       }),
     onSuccess: () => {
       setDispatchErr(null);
-      setDispatchMsg('Dispatch and customer tracking status updated.');
+      setDispatchMsg(tUi("Dispatch and customer tracking status updated."));
       queryClient.invalidateQueries({ queryKey: ['order', id] });
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['customer-orders'] });
@@ -182,16 +184,16 @@ export function OrderDetailsPage() {
           type="button"
           onClick={() => navigate(-1)}
           className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#18221D] rounded-lg hover:bg-[#E8F3F1]"
-          aria-label="Back"
+          aria-label={tUi("Back")}
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <h1 className="text-base font-bold text-[#18221D]">Order Progress &amp; Quality</h1>
+        <h1 className="text-base font-bold text-[#18221D]">{tUi("Order Progress & Quality")}</h1>
         <button
           type="button"
           onClick={() => navigate('/dashboard')}
           className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#526058] rounded-lg hover:bg-[#E8F3F1]"
-          aria-label="Close"
+          aria-label={tUi("Close")}
         >
           <X className="w-5 h-5" />
         </button>
@@ -200,7 +202,7 @@ export function OrderDetailsPage() {
       {/* Order Header matching Screen 3 */}
       <div className="flex items-center justify-between gap-2">
         <div>
-          <div className="text-sm font-bold text-[#18221D] font-mono-num">Order No. {data.order_code}</div>
+          <div className="text-sm font-bold text-[#18221D] font-mono-num">{tUi("Order No.")} {data.order_code}</div>
           <div className="text-xs text-[#526058]">
             {data.quantity} {data.product_name} · {formatINR(data.payout_rate_per_unit)} / {data.unit}
           </div>
@@ -210,7 +212,7 @@ export function OrderDetailsPage() {
             to={`/payouts?orderId=${data.id}`}
             className="text-xs font-semibold text-[#0F5C52] bg-[#E8F3F1] px-3 py-1.5 rounded-lg"
           >
-            Payouts →
+            {tUi("Payouts →")}
           </Link>
         )}
       </div>
@@ -218,7 +220,7 @@ export function OrderDetailsPage() {
       {/* Centered Circular Progress Ring matching Screen 3 */}
       <div className="flex flex-col items-center justify-center py-2">
         <div className="relative w-44 h-44 flex items-center justify-center">
-          <svg className="w-44 h-44 -rotate-90" viewBox="0 0 148 148" aria-label={`Completed ${data.completed_quantity} of ${data.quantity}`}>
+          <svg className="w-44 h-44 -rotate-90" viewBox="0 0 148 148" aria-label={(tUi("Completed ") + (data.completed_quantity) + tUi(" of ") + (data.quantity))}>
             <circle cx="74" cy="74" r={radius} fill="none" stroke="#E5E7EB" strokeWidth="10" />
             <circle
               cx="74"
@@ -236,26 +238,26 @@ export function OrderDetailsPage() {
             <span className="text-3xl font-bold font-mono-num text-[#18221D] leading-none">
               {data.completed_quantity}
             </span>
-            <span className="text-xs font-medium text-[#526058] mt-1">Completed</span>
+            <span className="text-xs font-medium text-[#526058] mt-1">{tUi("Completed")}</span>
             <span className="text-xs font-semibold font-mono-num text-[#C2410C] mt-0.5">
-              {pendingProd} Pending
+              {pendingProd} {tUi("Pending")}
             </span>
-            <span className="text-[11px] text-[#526058] mt-1 font-mono-num">{data.quantity} Total</span>
+            <span className="text-[11px] text-[#526058] mt-1 font-mono-num">{data.quantity} {tUi("Total")}</span>
           </div>
         </div>
       </div>
 
       {/* Quality Inspection Header + Accepted / Needs Fix Pills matching Screen 3 */}
       <div className="flex items-center justify-between gap-2 pt-1">
-        <h2 className="text-sm font-bold text-[#18221D]">Quality Inspection</h2>
+        <h2 className="text-sm font-bold text-[#18221D]">{tUi("Quality Inspection")}</h2>
         <div className="flex items-center gap-1.5">
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#DDF2E6] text-[#15803D]">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>{data.accepted_quantity} Accepted</span>
+            <span>{data.accepted_quantity} {tUi("Accepted")}</span>
           </span>
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FCEBD9] text-[#C2410C]">
             <XCircle className="w-3.5 h-3.5" />
-            <span>{data.rejected_quantity} Needs Fix</span>
+            <span>{data.rejected_quantity} {tUi("Needs Fix")}</span>
           </span>
         </div>
       </div>
@@ -275,15 +277,15 @@ export function OrderDetailsPage() {
                 <div className="text-xs font-semibold shrink-0">
                   {hasRework ? (
                     <span className="text-[#C2410C]">
-                      ● {a.rejected_quantity} Needs Fix
+                      ● {a.rejected_quantity} {tUi("Needs Fix")}
                     </span>
                   ) : a.accepted_quantity > 0 ? (
                     <span className="text-[#15803D] font-mono-num">
-                      {a.accepted_quantity}/{a.assigned_quantity} Accepted
+                      {a.accepted_quantity}/{a.assigned_quantity} {tUi("Accepted")}
                     </span>
                   ) : (
                     <span className="text-[#0F5C52] font-mono-num">
-                      {a.completed_quantity}/{a.assigned_quantity} Done
+                      {a.completed_quantity}/{a.assigned_quantity} {tUi("Done")}
                     </span>
                   )}
                 </div>
@@ -306,7 +308,7 @@ export function OrderDetailsPage() {
         </span>
         <div>
           <div className="text-sm font-bold text-[#9A3412]">
-            {data.days_remaining >= 0 ? `${data.days_remaining} days left` : `${Math.abs(data.days_remaining)} days overdue`}
+            {data.days_remaining >= 0 ? ((data.days_remaining) + tUi(" days left")) : ((Math.abs(data.days_remaining)) + tUi(" days overdue"))}
           </div>
           <div className="text-xs text-[#9A3412]/90">
             {data.monitoring.alerts[0]?.message || `Order deadline (${formatDate(data.delivery_deadline)}) is approaching`}
@@ -324,7 +326,7 @@ export function OrderDetailsPage() {
           >
             <span className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4" />
-              <span>Record Quality Inspection</span>
+              <span>{tUi("Record Quality Inspection")}</span>
             </span>
             {showInspectPanel ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
@@ -335,7 +337,7 @@ export function OrderDetailsPage() {
               {qiErr && <AlertBanner tone="error" message={qiErr} />}
 
               <div>
-                <label className="block font-medium mb-1">Member</label>
+                <label className="block font-medium mb-1">{tUi("Member")}</label>
                 <select
                   value={qiMemberId}
                   onChange={(e) => setQiMemberId(Number(e.target.value))}
@@ -343,7 +345,7 @@ export function OrderDetailsPage() {
                 >
                   {data.allocations.map((a) => (
                     <option key={a.member_id} value={a.member_id}>
-                      {a.member_name} (Produced: {a.completed_quantity})
+                      {a.member_name} {tUi("(Produced:")} {a.completed_quantity})
                     </option>
                   ))}
                 </select>
@@ -351,7 +353,7 @@ export function OrderDetailsPage() {
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="block font-medium mb-1">Submitted</label>
+                  <label className="block font-medium mb-1">{tUi("Submitted")}</label>
                   <input
                     type="number"
                     min={0}
@@ -361,7 +363,7 @@ export function OrderDetailsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block font-medium mb-1">Accepted</label>
+                  <label className="block font-medium mb-1">{tUi("Accepted")}</label>
                   <input
                     type="number"
                     min={0}
@@ -371,7 +373,7 @@ export function OrderDetailsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block font-medium mb-1">Needs Fix</label>
+                  <label className="block font-medium mb-1">{tUi("Needs Fix")}</label>
                   <input
                     type="number"
                     min={0}
@@ -385,7 +387,7 @@ export function OrderDetailsPage() {
               <input
                 value={rejectionReason}
                 onChange={(e) => setRejectionReason(e.target.value)}
-                placeholder="Rework reason (optional)"
+                placeholder={tUi("Rework reason (optional)")}
                 className="w-full min-h-[38px] px-3 py-1.5 text-sm border border-[#E2E6E2] rounded-lg"
               />
 
@@ -395,7 +397,7 @@ export function OrderDetailsPage() {
                 onClick={() => qiMutation.mutate()}
                 className="w-full min-h-[42px] px-4 py-2 text-sm font-bold text-white bg-[#0F5C52] hover:bg-[#0B463E] disabled:opacity-50 rounded-xl"
               >
-                {qiMutation.isPending ? 'Saving...' : 'Save Inspection'}
+                {qiMutation.isPending ? tUi("Saving...") : tUi("Save Inspection")}
               </button>
             </div>
           )}
@@ -412,7 +414,7 @@ export function OrderDetailsPage() {
           >
             <span className="flex items-center gap-2">
               <Truck className="w-4 h-4" />
-              <span>Dispatch &amp; Delivery Status</span>
+              <span>{tUi("Dispatch & Delivery Status")}</span>
             </span>
             {showDispatchPanel ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
@@ -424,12 +426,12 @@ export function OrderDetailsPage() {
 
               {data.delivery_location && (
                 <div className="p-2.5 rounded-lg bg-[#FAF8F4] border border-[#E2E6E2] text-[#526058]">
-                  Delivery Location: <strong className="text-[#18221D]">{data.delivery_location}</strong>
+                  {tUi("Delivery Location:")} <strong className="text-[#18221D]">{data.delivery_location}</strong>
                 </div>
               )}
 
               <div>
-                <label className="block font-medium mb-1">Customer Order Stage</label>
+                <label className="block font-medium mb-1">{tUi("Customer Order Stage")}</label>
                 <select
                   value={dispatchStatus}
                   onChange={(e) =>
@@ -439,40 +441,40 @@ export function OrderDetailsPage() {
                   }
                   className="w-full min-h-[40px] px-3 py-1.5 text-sm bg-white border border-[#E2E6E2] rounded-lg"
                 >
-                  <option value="ready_for_dispatch">Ready for Dispatch</option>
-                  <option value="dispatched">Dispatched</option>
-                  <option value="delivered">Delivered</option>
-                  <option value="completed">Completed</option>
+                  <option value="ready_for_dispatch">{tUi("Ready for Dispatch")}</option>
+                  <option value="dispatched">{tUi("Dispatched")}</option>
+                  <option value="delivered">{tUi("Delivered")}</option>
+                  <option value="completed">{tUi("Completed")}</option>
                 </select>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
-                  <label className="block font-medium mb-1">Carrier / Transport</label>
+                  <label className="block font-medium mb-1">{tUi("Carrier / Transport")}</label>
                   <input
                     value={dispatchCarrier}
                     onChange={(e) => setDispatchCarrier(e.target.value)}
-                    placeholder="e.g., India Post / Local Van"
+                    placeholder={tUi("e.g., India Post / Local Van")}
                     className="w-full min-h-[38px] px-2.5 py-1 text-sm border border-[#E2E6E2] rounded-lg"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium mb-1">Tracking Reference</label>
+                  <label className="block font-medium mb-1">{tUi("Tracking Reference")}</label>
                   <input
                     value={dispatchTrackingRef}
                     onChange={(e) => setDispatchTrackingRef(e.target.value)}
-                    placeholder="e.g., TRK-90211"
+                    placeholder={tUi("e.g., TRK-90211")}
                     className="w-full min-h-[38px] px-2.5 py-1 text-sm font-mono-num border border-[#E2E6E2] rounded-lg"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-medium mb-1">Dispatch Notes</label>
+                <label className="block font-medium mb-1">{tUi("Dispatch Notes")}</label>
                 <input
                   value={dispatchNotes}
                   onChange={(e) => setDispatchNotes(e.target.value)}
-                  placeholder="Packing boxes, invoice ref, or handover details"
+                  placeholder={tUi("Packing boxes, invoice ref, or handover details")}
                   className="w-full min-h-[38px] px-3 py-1.5 text-sm border border-[#E2E6E2] rounded-lg"
                 />
               </div>
@@ -483,7 +485,7 @@ export function OrderDetailsPage() {
                 onClick={() => dispatchMutation.mutate()}
                 className="w-full min-h-[42px] px-4 py-2 text-sm font-bold text-white bg-[#0F5C52] hover:bg-[#0B463E] disabled:opacity-50 rounded-xl"
               >
-                {dispatchMutation.isPending ? 'Updating...' : 'Update Dispatch Status'}
+                {dispatchMutation.isPending ? tUi("Updating...") : tUi("Update Dispatch Status")}
               </button>
             </div>
           )}
@@ -496,13 +498,13 @@ export function OrderDetailsPage() {
           onClick={() => setConfirmApprove(true)}
           className="w-full min-h-[48px] px-5 py-2.5 text-sm font-bold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-xl"
         >
-          Approve Order
+          {tUi("Approve Order")}
         </button>
       )}
 
       <ConfirmDialog
         open={confirmApprove}
-        title="Approve Bulk Order"
+        title={tUi("Approve Bulk Order")}
         message={`Confirm approval for ${data.order_code} (${data.quantity} ${data.unit} of ${data.product_name})?`}
         confirmLabel="Approve Order"
         busy={approveMutation.isPending}

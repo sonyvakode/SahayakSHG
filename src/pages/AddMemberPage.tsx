@@ -8,6 +8,8 @@ import { ArrowLeft, ArrowRight, CheckCircle2, MailPlus, Plus, Search, UserPlus }
 import { AlertBanner, LoadingRows, PageHeader, SurfaceCard } from '../components/ui/CommonUI';
 import { apiRequest } from '../services/api';
 import type { MemberItem, RegisteredMemberCandidate } from '../types';
+import { useUiText } from '../i18n/useUiText';
+import { LanguageOptions } from '../components/LanguageOptions';
 
 const addMemberSchema = z
   .object({
@@ -44,6 +46,7 @@ const addMemberSchema = z
 type AddMemberFormValues = z.infer<typeof addMemberSchema>;
 
 export function AddMemberPage() {
+  const tUi = useUiText();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -166,15 +169,15 @@ export function AddMemberPage() {
   return (
     <div className="space-y-6 max-w-3xl mx-auto">
       <PageHeader
-        title="Add New SHG Member"
-        subtitle="Onboard a group member with craft skills, capacity, availability, and language preference."
+        title={tUi("Add New SHG Member")}
+        subtitle={tUi("Onboard a group member with craft skills, capacity, availability, and language preference.")}
         actions={
           <Link
             to="/members"
             className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#0F5C52] bg-[#E8F3F1] border border-[#CFE6D4] rounded-lg flex items-center gap-1.5"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Members Directory</span>
+            <span>{tUi("Members Directory")}</span>
           </Link>
         }
       />
@@ -187,14 +190,14 @@ export function AddMemberPage() {
             <CheckCircle2 className="w-5 h-5 text-[#15803D] shrink-0 mt-0.5" />
             <div>
               <div className="font-semibold text-sm text-[#15803D]">
-                {createdMember.full_name} ({createdMember.member_code}) added to SHG directory
+                {createdMember.full_name} ({createdMember.member_code}{tUi(") added to SHG directory")}
               </div>
               <p className="text-xs text-[#18221D] mt-1">
-                Capacity: <strong className="font-mono-num">{createdMember.available_capacity}</strong> units · Skills:{' '}
+                {tUi("Capacity:")} <strong className="font-mono-num">{createdMember.available_capacity}</strong> {tUi("units · Skills:")}{' '}
                 {createdMember.skills.join(', ') || 'General'} ·{' '}
                 {createdMember.active_status && createdMember.is_available
-                  ? 'Eligible for AI work allocation & target assignment.'
-                  : 'Saved as inactive/unavailable for now.'}
+                  ? tUi("Eligible for AI work allocation & target assignment.")
+                  : tUi("Saved as inactive/unavailable for now.")}
               </p>
             </div>
           </div>
@@ -204,14 +207,14 @@ export function AddMemberPage() {
               onClick={() => navigate(`/targets/assign?memberId=${createdMember.id}`)}
               className="min-h-[42px] px-4 py-2 text-xs font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-lg flex items-center gap-1.5"
             >
-              <span>Assign Work Target to {createdMember.full_name}</span>
+              <span>{tUi("Assign Work Target to")} {createdMember.full_name}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
             <Link
               to="/members"
               className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#18221D] bg-white border border-[#CFE6D4] rounded-lg flex items-center"
             >
-              View All Members
+              {tUi("View All Members")}
             </Link>
           </div>
         </div>
@@ -229,7 +232,7 @@ export function AddMemberPage() {
           }`}
         >
           <MailPlus className="w-4 h-4" />
-          <span>Add Already-Registered Member</span>
+          <span>{tUi("Add Already-Registered Member")}</span>
         </button>
         <button
           type="button"
@@ -242,27 +245,27 @@ export function AddMemberPage() {
           }`}
         >
           <UserPlus className="w-4 h-4" />
-          <span>Create New Member Profile</span>
+          <span>{tUi("Create New Member Profile")}</span>
         </button>
       </div>
 
       {mode === 'registered' ? (
         <SurfaceCard
-          title="Add Registered Member into Your SHG Group"
-          subtitle="Select a member who has already created an account, or enter her registered email address."
+          title={tUi("Add Registered Member into Your SHG Group")}
+          subtitle={tUi("Select a member who has already created an account, or enter her registered email address.")}
         >
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-[#18221D] mb-1">
-                  Search Registered Members
+                  {tUi("Search Registered Members")}
                 </label>
                 <div className="relative">
                   <Search className="w-4 h-4 text-[#526058] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     value={candidateSearch}
                     onChange={(e) => setCandidateSearch(e.target.value)}
-                    placeholder="Name, email, or phone..."
+                    placeholder={tUi("Name, email, or phone...")}
                     className="w-full min-h-[42px] pl-9 pr-3 py-2 text-sm border border-[#DCE3DC] rounded-lg bg-white"
                   />
                 </div>
@@ -278,13 +281,13 @@ export function AddMemberPage() {
               >
                 <div className="flex-1">
                   <label className="block text-xs font-medium text-[#18221D] mb-1">
-                    Or Add by Registered Email
+                    {tUi("Or Add by Registered Email")}
                   </label>
                   <input
                     type="email"
                     value={directEmail}
                     onChange={(e) => setDirectEmail(e.target.value)}
-                    placeholder="member@example.org"
+                    placeholder={tUi("member@example.org")}
                     className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-lg bg-white"
                   />
                 </div>
@@ -293,7 +296,7 @@ export function AddMemberPage() {
                   disabled={!directEmail.trim() || addRegisteredMutation.isPending}
                   className="min-h-[42px] px-4 py-2 text-xs font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] disabled:opacity-50 rounded-lg shrink-0"
                 >
-                  {addRegisteredMutation.isPending ? 'Adding...' : 'Add'}
+                  {addRegisteredMutation.isPending ? tUi("Adding...") : tUi("Add")}
                 </button>
               </form>
             </div>
@@ -302,7 +305,7 @@ export function AddMemberPage() {
               <LoadingRows rows={3} />
             ) : !registeredCandidates || registeredCandidates.length === 0 ? (
               <div className="p-4 rounded-xl bg-[#FAF8F4] border border-[#E2E6E2] text-xs text-[#526058]">
-                No unadded registered member accounts found matching your search. Members who register on the Sign In / Create Account page will appear here, or switch to "Create New Member Profile" to add someone offline.
+                {tUi("No unadded registered member accounts found matching your search. Members who register on the Sign In / Create Account page will appear here, or switch to \"Create New Member Profile\" to add someone offline.")}
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -317,8 +320,8 @@ export function AddMemberPage() {
                         {cand.email} · {cand.phone}
                       </div>
                       <div className="text-[11px] text-[#526058] mt-0.5">
-                        Capacity: {cand.available_capacity} units
-                        {cand.skills.length > 0 ? ` · Skills: ${cand.skills.join(', ')}` : ''}
+                        {tUi("Capacity:")} {cand.available_capacity} {tUi("units")}
+                        {cand.skills.length > 0 ? (tUi(" · Skills: ") + (cand.skills.join(', '))) : ''}
                       </div>
                     </div>
                     <button
@@ -327,7 +330,7 @@ export function AddMemberPage() {
                       onClick={() => addRegisteredMutation.mutate({ user_id: cand.user_id })}
                       className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] disabled:opacity-50 rounded-lg shrink-0"
                     >
-                      {cand.has_active_work ? 'Active in Another Group' : 'Add to My Group'}
+                      {cand.has_active_work ? tUi("Active in Another Group") : tUi("Add to My Group")}
                     </button>
                   </div>
                 ))}
@@ -337,38 +340,38 @@ export function AddMemberPage() {
         </SurfaceCard>
       ) : (
       <SurfaceCard
-        title="Member Onboarding Form"
-        subtitle="New active and available members automatically appear in future AI allocation recommendations."
+        title={tUi("Member Onboarding Form")}
+        subtitle={tUi("New active and available members automatically appear in future AI allocation recommendations.")}
       >
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="member-name" className="block text-xs font-medium text-[#18221D] mb-1">
-                Member Name *
+                {tUi("Member Name *")}
               </label>
               <input
                 id="member-name"
                 {...form.register('full_name')}
-                placeholder="e.g., Padma Kumari"
+                placeholder={tUi("e.g., Padma Kumari")}
                 className="w-full min-h-[44px] px-3 py-2 text-sm border border-[#E2E6E2] rounded-lg bg-white"
               />
               {form.formState.errors.full_name && (
-                <p className="mt-1 text-xs text-[#B91C1C]">{form.formState.errors.full_name.message}</p>
+                <p className="mt-1 text-xs text-[#B91C1C]">{tUi(form.formState.errors.full_name.message ?? '')}</p>
               )}
             </div>
 
             <div>
               <label htmlFor="member-phone" className="block text-xs font-medium text-[#18221D] mb-1">
-                Phone Number *
+                {tUi("Phone Number *")}
               </label>
               <input
                 id="member-phone"
                 {...form.register('phone')}
-                placeholder="e.g., +91 98480 33445"
+                placeholder={tUi("e.g., +91 98480 33445")}
                 className="w-full min-h-[44px] px-3 py-2 text-sm border border-[#E2E6E2] rounded-lg bg-white"
               />
               {form.formState.errors.phone && (
-                <p className="mt-1 text-xs text-[#B91C1C]">{form.formState.errors.phone.message}</p>
+                <p className="mt-1 text-xs text-[#B91C1C]">{tUi(form.formState.errors.phone.message ?? '')}</p>
               )}
             </div>
           </div>
@@ -376,23 +379,20 @@ export function AddMemberPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label htmlFor="member-lang" className="block text-xs font-medium text-[#18221D] mb-1">
-                Preferred Language *
+                {tUi("Preferred Language *")}
               </label>
               <select
                 id="member-lang"
                 {...form.register('preferred_language')}
                 className="w-full min-h-[44px] px-3 py-2 text-sm border border-[#E2E6E2] rounded-lg bg-white"
               >
-                <option value="te">Telugu (తెలుగు)</option>
-                <option value="hi">Hindi (हिन्दी)</option>
-                <option value="kn">Kannada (ಕನ್ನಡ)</option>
-                <option value="en">English</option>
+                <LanguageOptions />
               </select>
             </div>
 
             <div>
               <label htmlFor="member-capacity" className="block text-xs font-medium text-[#18221D] mb-1">
-                Maximum Capacity (units/cycle) *
+                {tUi("Maximum Capacity (units/cycle) *")}
               </label>
               <input
                 id="member-capacity"
@@ -402,13 +402,13 @@ export function AddMemberPage() {
                 className="w-full min-h-[44px] px-3 py-2 text-sm font-mono-num border border-[#E2E6E2] rounded-lg bg-white"
               />
               {form.formState.errors.available_capacity && (
-                <p className="mt-1 text-xs text-[#B91C1C]">{form.formState.errors.available_capacity.message}</p>
+                <p className="mt-1 text-xs text-[#B91C1C]">{tUi(form.formState.errors.available_capacity.message ?? '')}</p>
               )}
             </div>
 
             <div>
               <label htmlFor="member-joined" className="block text-xs font-medium text-[#18221D] mb-1">
-                Joining Date *
+                {tUi("Joining Date *")}
               </label>
               <input
                 id="member-joined"
@@ -421,7 +421,7 @@ export function AddMemberPage() {
 
           {/* Skills selector */}
           <div className="space-y-2">
-            <div className="text-xs font-medium text-[#18221D]">Craft &amp; Production Skills</div>
+            <div className="text-xs font-medium text-[#18221D]">{tUi("Craft & Production Skills")}</div>
             <div className="flex flex-wrap gap-2">
               {(skills || []).map((sk) => {
                 const active = selectedSkills.includes(sk.name);
@@ -449,7 +449,7 @@ export function AddMemberPage() {
               <input
                 value={newSkillName}
                 onChange={(e) => setNewSkillName(e.target.value)}
-                placeholder="Add custom skill (e.g., Block Printing)"
+                placeholder={tUi("Add custom skill (e.g., Block Printing)")}
                 className="flex-1 max-w-xs min-h-[38px] px-3 py-1.5 text-xs border border-[#E2E6E2] rounded-lg bg-white"
               />
               <button
@@ -459,7 +459,7 @@ export function AddMemberPage() {
                 className="min-h-[38px] px-3 py-1.5 text-xs font-semibold text-[#0F5C52] bg-[#E8F3F1] border border-[#CFE6D4] rounded-lg flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add Skill</span>
+                <span>{tUi("Add Skill")}</span>
               </button>
             </div>
           </div>
@@ -474,9 +474,9 @@ export function AddMemberPage() {
                 className="mt-1 w-4 h-4 accent-[#0F5C52]"
               />
               <div>
-                <div className="text-xs font-semibold text-[#18221D]">Available for Work Assignments</div>
+                <div className="text-xs font-semibold text-[#18221D]">{tUi("Available for Work Assignments")}</div>
                 <div className="text-xs text-[#526058]">
-                  Include this member when generating AI work allocation suggestions.
+                  {tUi("Include this member when generating AI work allocation suggestions.")}
                 </div>
               </div>
             </label>
@@ -489,9 +489,9 @@ export function AddMemberPage() {
                 className="mt-1 w-4 h-4 accent-[#0F5C52]"
               />
               <div>
-                <div className="text-xs font-semibold text-[#18221D]">Active Group Membership</div>
+                <div className="text-xs font-semibold text-[#18221D]">{tUi("Active Group Membership")}</div>
                 <div className="text-xs text-[#526058]">
-                  Active status allows production logging, quality inspection, and payouts.
+                  {tUi("Active status allows production logging, quality inspection, and payouts.")}
                 </div>
               </div>
             </label>
@@ -507,9 +507,9 @@ export function AddMemberPage() {
                 className="mt-1 w-4 h-4 accent-[#0F5C52]"
               />
               <div>
-                <div className="text-xs font-semibold text-[#3B2F63]">Create Member Self-Service Login Account</div>
+                <div className="text-xs font-semibold text-[#3B2F63]">{tUi("Create Member Self-Service Login Account")}</div>
                 <div className="text-xs text-[#526058]">
-                  Optional. Leave unchecked if the Group Leader logs production and audio playback on her behalf.
+                  {tUi("Optional. Leave unchecked if the Group Leader logs production and audio playback on her behalf.")}
                 </div>
               </div>
             </label>
@@ -517,26 +517,26 @@ export function AddMemberPage() {
             {createLogin && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
-                  <label className="block text-xs font-medium text-[#18221D] mb-1">Member Login Email *</label>
+                  <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Member Login Email *")}</label>
                   <input
                     type="email"
                     {...form.register('email')}
-                    placeholder="member@example.org"
+                    placeholder={tUi("member@example.org")}
                     className="w-full min-h-[42px] px-3 py-1.5 text-sm border border-[#DDD6FE] rounded-lg bg-white"
                   />
                   {form.formState.errors.email && (
-                    <p className="mt-1 text-xs text-[#B91C1C]">{form.formState.errors.email.message}</p>
+                    <p className="mt-1 text-xs text-[#B91C1C]">{tUi(form.formState.errors.email.message ?? '')}</p>
                   )}
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#18221D] mb-1">Initial Password (min 8 chars) *</label>
+                  <label className="block text-xs font-medium text-[#18221D] mb-1">{tUi("Initial Password (min 8 chars) *")}</label>
                   <input
                     type="password"
                     {...form.register('password')}
                     className="w-full min-h-[42px] px-3 py-1.5 text-sm border border-[#DDD6FE] rounded-lg bg-white"
                   />
                   {form.formState.errors.password && (
-                    <p className="mt-1 text-xs text-[#B91C1C]">{form.formState.errors.password.message}</p>
+                    <p className="mt-1 text-xs text-[#B91C1C]">{tUi(form.formState.errors.password.message ?? '')}</p>
                   )}
                 </div>
               </div>
@@ -550,13 +550,13 @@ export function AddMemberPage() {
               className="min-h-[46px] px-6 py-2.5 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] disabled:opacity-50 rounded-lg flex items-center gap-2"
             >
               <UserPlus className="w-4 h-4" />
-              <span>{form.formState.isSubmitting ? 'Saving Member...' : 'Save SHG Member'}</span>
+              <span>{form.formState.isSubmitting ? tUi("Saving Member...") : tUi("Save SHG Member")}</span>
             </button>
             <Link
               to="/members"
               className="min-h-[46px] px-5 py-2.5 text-sm font-medium text-[#526058] bg-white border border-[#E2E6E2] rounded-lg flex items-center"
             >
-              Cancel
+              {tUi("Cancel")}
             </Link>
           </div>
         </form>

@@ -14,6 +14,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { apiRequest } from '../services/api';
 import type { PayoutItem } from '../types';
 import { formatDate, formatINR } from '../utils/format';
+import { useUiText } from '../i18n/useUiText';
 
 interface OrderPayoutSummary {
   orders: Array<{
@@ -63,6 +64,7 @@ interface OrderPayoutSummary {
 }
 
 export function PayoutsPage() {
+  const tUi = useUiText();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const initialOrderId = searchParams.get('orderId') || '';
@@ -134,7 +136,7 @@ export function PayoutsPage() {
       setPayTarget(null);
       setPayoutRef('');
       setErrMsg(null);
-      setMsg('Manual payment reference recorded.');
+      setMsg(tUi("Manual payment reference recorded."));
       queryClient.invalidateQueries({ queryKey: ['payout-order-summary'] });
       queryClient.invalidateQueries({ queryKey: ['payouts'] });
       queryClient.invalidateQueries({ queryKey: ['earnings'] });
@@ -160,16 +162,16 @@ export function PayoutsPage() {
           type="button"
           onClick={() => navigate(-1)}
           className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#18221D] rounded-lg hover:bg-[#E8F3F1]"
-          aria-label="Back"
+          aria-label={tUi("Back")}
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <h1 className="text-base font-bold text-[#18221D]">Payout Summary</h1>
+        <h1 className="text-base font-bold text-[#18221D]">{tUi("Payout Summary")}</h1>
         <button
           type="button"
           onClick={() => navigate('/dashboard')}
           className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#526058] rounded-lg hover:bg-[#E8F3F1]"
-          aria-label="Close"
+          aria-label={tUi("Close")}
         >
           <X className="w-5 h-5" />
         </button>
@@ -191,7 +193,7 @@ export function PayoutsPage() {
                 stopSpeaking();
                 setSelectedOrderId(e.target.value);
               }}
-              aria-label="Select Order"
+              aria-label={tUi("Select Order")}
               className="w-full min-h-[40px] px-3 py-1.5 text-sm bg-white border border-[#E2E6E2] rounded-xl font-medium"
             >
               {orderSummary.orders.map((o) => (
@@ -203,7 +205,7 @@ export function PayoutsPage() {
 
             <div>
               <div className="text-sm font-bold text-[#18221D] font-mono-num">
-                Order No. {orderSummary.selected_order.order_code}
+                {tUi("Order No.")} {orderSummary.selected_order.order_code}
               </div>
               <div className="text-xs text-[#526058]">
                 {orderSummary.selected_order.quantity} {orderSummary.selected_order.product_name} ·{' '}
@@ -215,15 +217,15 @@ export function PayoutsPage() {
           {/* 3-Column Clean Payout Card matching Screen 4 */}
           <div className="bg-white border border-[#E2E6E2] rounded-2xl overflow-hidden shadow-xs">
             <div className="grid grid-cols-12 px-4 py-2.5 border-b border-[#EFF2EF] text-[11px] font-semibold text-[#526058]">
-              <div className="col-span-6">Member</div>
-              <div className="col-span-3 text-center">Accepted Pieces</div>
-              <div className="col-span-3 text-right">Earnings (₹)</div>
+              <div className="col-span-6">{tUi("Member")}</div>
+              <div className="col-span-3 text-center">{tUi("Accepted Pieces")}</div>
+              <div className="col-span-3 text-right">{tUi("Earnings (₹)")}</div>
             </div>
 
             {orderSummary.members.length === 0 ? (
               <div className="p-4">
                 <EmptyState
-                  title="No member earnings yet"
+                  title={tUi("No member earnings yet")}
                   description="Earnings appear after quality inspection accepts completed pieces."
                 />
               </div>
@@ -237,10 +239,10 @@ export function PayoutsPage() {
                         <div className="text-sm font-bold text-[#18221D] truncate">{m.member_name}</div>
                         <div className="text-[11px] text-[#526058]">
                           {m.payout_status === 'paid' || m.payout_status === 'reconciled'
-                            ? 'Paid'
+                            ? tUi("Paid")
                             : m.payout_status === 'approved'
-                            ? 'Approved'
-                            : 'SHG Member'}
+                            ? tUi("Approved")
+                            : tUi("SHG Member")}
                         </div>
                       </div>
                     </div>
@@ -262,7 +264,7 @@ export function PayoutsPage() {
                           }
                           className="text-[11px] font-semibold text-[#0F5C52] underline"
                         >
-                          Mark Paid
+                          {tUi("Mark Paid")}
                         </button>
                       )}
                     </div>
@@ -272,7 +274,7 @@ export function PayoutsPage() {
             )}
 
             <div className="px-4 py-3 border-t border-[#E2E6E2] bg-[#FAF8F4] flex items-center justify-between text-sm">
-              <span className="font-semibold text-[#18221D]">Total Payout</span>
+              <span className="font-semibold text-[#18221D]">{tUi("Total Payout")}</span>
               <span className="font-bold font-mono-num text-base text-[#18221D]">
                 {formatINR(orderSummary.summary.total_group_payout)}
               </span>
@@ -286,12 +288,12 @@ export function PayoutsPage() {
                 <Wallet className="w-5 h-5" />
               </span>
               <div>
-                <div className="text-sm font-bold text-[#18221D]">Total Group Payout</div>
+                <div className="text-sm font-bold text-[#18221D]">{tUi("Total Group Payout")}</div>
                 <div className="text-xs text-[#526058]">
                   <strong className="font-mono-num text-[#0F5C52]">
                     {formatINR(orderSummary.summary.total_group_payout)}
                   </strong>{' '}
-                  {orderSummary.summary.pending_count > 0 ? '(awaiting approval)' : '(approved / recorded)'}
+                  {orderSummary.summary.pending_count > 0 ? tUi("(awaiting approval)") : tUi("(approved / recorded)")}
                 </div>
               </div>
             </div>
@@ -302,7 +304,7 @@ export function PayoutsPage() {
                 className="min-h-[36px] px-3 py-1.5 text-xs font-semibold text-[#0F5C52] bg-[#E8F3F1] rounded-lg inline-flex items-center gap-1 shrink-0"
               >
                 <Volume2 className="w-3.5 h-3.5" />
-                <span>Listen</span>
+                <span>{tUi("Listen")}</span>
               </button>
             ) : (
               <button
@@ -311,7 +313,7 @@ export function PayoutsPage() {
                 className="min-h-[36px] px-3 py-1.5 text-xs font-semibold text-white bg-[#B91C1C] rounded-lg inline-flex items-center gap-1 shrink-0"
               >
                 <Square className="w-3.5 h-3.5" />
-                <span>Stop</span>
+                <span>{tUi("Stop")}</span>
               </button>
             )}
           </div>
@@ -326,7 +328,7 @@ export function PayoutsPage() {
               onClick={() => setConfirmGroupApprove(true)}
               className="w-full min-h-[50px] px-5 py-3 text-base font-bold text-white bg-[#0F5C52] hover:bg-[#0B463E] disabled:opacity-50 rounded-xl shadow-sm"
             >
-              Approve Group Payout
+              {tUi("Approve Group Payout")}
             </button>
           )}
         </>
@@ -339,14 +341,14 @@ export function PayoutsPage() {
           onClick={() => setShowLedger((prev) => !prev)}
           className="w-full px-4 py-3 flex items-center justify-between text-xs font-bold text-[#526058]"
         >
-          <span>Payout History &amp; Manual Register</span>
+          <span>{tUi("Payout History & Manual Register")}</span>
           {showLedger ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </button>
 
         {showLedger && (
           <div className="px-4 pb-4 pt-2 border-t border-[#EFF2EF] space-y-2.5">
             {!payouts || payouts.length === 0 ? (
-              <div className="text-xs text-[#526058]">No payout records yet.</div>
+              <div className="text-xs text-[#526058]">{tUi("No payout records yet.")}</div>
             ) : (
               payouts.map((p) => (
                 <div key={p.id} className="p-3 bg-[#FAF8F4] border border-[#E2E6E2] rounded-xl flex items-center justify-between gap-2 text-xs">
@@ -357,7 +359,7 @@ export function PayoutsPage() {
                     </div>
                     {p.payout_reference && (
                       <div className="text-[#15803D] font-mono-num">
-                        Ref: {p.payout_reference} ({formatDate(p.paid_at)})
+                        {tUi("Ref:")} {p.payout_reference} ({formatDate(p.paid_at)})
                       </div>
                     )}
                   </div>
@@ -372,7 +374,7 @@ export function PayoutsPage() {
                           className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F5C52] underline"
                         >
                           <CreditCard className="w-3 h-3" />
-                          <span>Record Paid</span>
+                          <span>{tUi("Record Paid")}</span>
                         </button>
                       </div>
                     )}
@@ -386,7 +388,7 @@ export function PayoutsPage() {
 
       <ConfirmDialog
         open={confirmGroupApprove}
-        title="Approve Group Payout"
+        title={tUi("Approve Group Payout")}
         message={
           orderSummary?.selected_order && orderSummary.summary
             ? `Approve all pending payouts for ${orderSummary.selected_order.order_code} (${orderSummary.selected_order.product_name}) totaling ${formatINR(orderSummary.summary.total_group_payout)}?`
@@ -401,21 +403,21 @@ export function PayoutsPage() {
       {payTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
           <div className="bg-white border border-[#E2E6E2] rounded-2xl max-w-md w-full p-5 shadow-lg space-y-4">
-            <h3 className="text-base font-bold">Record Manual Payment ({payTarget.payout_code})</h3>
+            <h3 className="text-base font-bold">{tUi("Record Manual Payment (")}{payTarget.payout_code})</h3>
             <p className="text-xs text-[#526058]">
-              Amount: <strong className="font-mono-num">{formatINR(payTarget.amount)}</strong> to {payTarget.member_name}.
+              {tUi("Amount:")} <strong className="font-mono-num">{formatINR(payTarget.amount)}</strong> {tUi("to")} {payTarget.member_name}.
             </p>
             <div>
-              <label className="block text-xs font-medium mb-1">Receipt / Reference Number *</label>
+              <label className="block text-xs font-medium mb-1">{tUi("Receipt / Reference Number *")}</label>
               <input
                 value={payoutRef}
                 onChange={(e) => setPayoutRef(e.target.value)}
-                placeholder="e.g., VOUCHER-2026-041"
+                placeholder={tUi("e.g., VOUCHER-2026-041")}
                 className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#E2E6E2] rounded-xl"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Disbursement Note</label>
+              <label className="block text-xs font-medium mb-1">{tUi("Disbursement Note")}</label>
               <input
                 value={methodNote}
                 onChange={(e) => setMethodNote(e.target.value)}
@@ -428,7 +430,7 @@ export function PayoutsPage() {
                 onClick={() => setPayTarget(null)}
                 className="min-h-[42px] px-4 py-2 text-sm bg-[#E8F3F1] rounded-xl"
               >
-                Cancel
+                {tUi("Cancel")}
               </button>
               <button
                 type="button"
@@ -442,7 +444,7 @@ export function PayoutsPage() {
                 }
                 className="min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-[#0F5C52] rounded-xl disabled:opacity-50"
               >
-                Save Record
+                {tUi("Save Record")}
               </button>
             </div>
           </div>

@@ -7,6 +7,7 @@ import { apiRequest } from '../services/api';
 import type { ProductAvailabilityStatus, ProductItem } from '../types';
 import { formatINR } from '../utils/format';
 import { PRODUCT_IMAGE_OPTIONS, resolveProductImage } from '../utils/productImages';
+import { useUiText } from '../i18n/useUiText';
 
 interface ProductFormState {
   name: string;
@@ -45,6 +46,7 @@ const INITIAL_FORM: ProductFormState = {
 };
 
 export function ManageProductsPage() {
+  const tUi = useUiText();
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -95,7 +97,7 @@ export function ManageProductsPage() {
     },
     onSuccess: (saved) => {
       setErrorMsg(null);
-      setFeedback(`${saved.name} saved to catalog.`);
+      setFeedback(((saved.name) + tUi(" saved to catalog.")));
       setShowForm(false);
       setEditingId(null);
       setForm(INITIAL_FORM);
@@ -108,7 +110,7 @@ export function ManageProductsPage() {
   const archiveMutation = useMutation({
     mutationFn: (productId: number) => apiRequest(`/api/products/${productId}`, { method: 'DELETE' }),
     onSuccess: () => {
-      setFeedback('Product removed from active customer catalog.');
+      setFeedback(tUi("Product removed from active customer catalog."));
       queryClient.invalidateQueries({ queryKey: ['leader-products'] });
       queryClient.invalidateQueries({ queryKey: ['public-catalog'] });
     },
@@ -148,8 +150,8 @@ export function ManageProductsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Product Catalog Management"
-        subtitle="Manage the SHG products visible to buyers, including indicative pricing, MOQ, lead time, and cost estimates."
+        title={tUi("Product Catalog Management")}
+        subtitle={tUi("Manage the SHG products visible to buyers, including indicative pricing, MOQ, lead time, and cost estimates.")}
         actions={
           <div className="flex flex-wrap gap-2">
             <Link
@@ -157,7 +159,7 @@ export function ManageProductsPage() {
               className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#0F5C52] bg-[#E8F3F1] border border-[#CFE6D4] rounded-lg inline-flex items-center gap-1.5"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>Preview Customer Catalog</span>
+              <span>{tUi("Preview Customer Catalog")}</span>
             </Link>
             <button
               type="button"
@@ -165,7 +167,7 @@ export function ManageProductsPage() {
               className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-lg inline-flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
-              <span>Add Catalog Product</span>
+              <span>{tUi("Add Catalog Product")}</span>
             </button>
           </div>
         }
@@ -179,7 +181,7 @@ export function ManageProductsPage() {
           <div className="flex items-center justify-between border-b border-[#EFF2EF] pb-3">
             <div className="flex items-center gap-2 text-base font-bold text-[#18221D]">
               <PackagePlus className="w-4 h-4 text-[#0F5C52]" />
-              <span>{editingId ? 'Edit Product Details' : 'Add New Catalog Product'}</span>
+              <span>{editingId ? tUi("Edit Product Details") : tUi("Add New Catalog Product")}</span>
             </div>
             <button
               type="button"
@@ -199,7 +201,7 @@ export function ManageProductsPage() {
           >
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <label className="space-y-1">
-                <span className="font-semibold text-[#18221D]">Product Name *</span>
+                <span className="font-semibold text-[#18221D]">{tUi("Product Name *")}</span>
                 <input
                   required
                   value={form.name}
@@ -208,7 +210,7 @@ export function ManageProductsPage() {
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold text-[#18221D]">Category *</span>
+                <span className="font-semibold text-[#18221D]">{tUi("Category *")}</span>
                 <input
                   required
                   value={form.category}
@@ -217,7 +219,7 @@ export function ManageProductsPage() {
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold text-[#18221D]">Product Photography *</span>
+                <span className="font-semibold text-[#18221D]">{tUi("Product Photography *")}</span>
                 <select
                   value={form.image_key}
                   onChange={(e) => setForm((f) => ({ ...f, image_key: e.target.value }))}
@@ -225,7 +227,7 @@ export function ManageProductsPage() {
                 >
                   {PRODUCT_IMAGE_OPTIONS.map((opt) => (
                     <option key={opt.key} value={opt.key}>
-                      {opt.label}
+                      {tUi(opt.label)}
                     </option>
                   ))}
                 </select>
@@ -233,7 +235,7 @@ export function ManageProductsPage() {
             </div>
 
             <label className="block space-y-1">
-              <span className="font-semibold text-[#18221D]">Customer-Facing Description *</span>
+              <span className="font-semibold text-[#18221D]">{tUi("Customer-Facing Description *")}</span>
               <textarea
                 required
                 rows={2}
@@ -245,7 +247,7 @@ export function ManageProductsPage() {
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <label className="space-y-1">
-                <span className="font-semibold text-[#18221D]">Indicative Price (₹) *</span>
+                <span className="font-semibold text-[#18221D]">{tUi("Indicative Price (₹) *")}</span>
                 <input
                   type="number"
                   min={1}
@@ -257,7 +259,7 @@ export function ManageProductsPage() {
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold text-[#18221D]">Unit *</span>
+                <span className="font-semibold text-[#18221D]">{tUi("Unit *")}</span>
                 <input
                   required
                   value={form.unit}
@@ -266,7 +268,7 @@ export function ManageProductsPage() {
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold text-[#18221D]">Min. Order Qty *</span>
+                <span className="font-semibold text-[#18221D]">{tUi("Min. Order Qty *")}</span>
                 <input
                   type="number"
                   min={1}
@@ -277,7 +279,7 @@ export function ManageProductsPage() {
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold text-[#18221D]">Lead Time (days) *</span>
+                <span className="font-semibold text-[#18221D]">{tUi("Lead Time (days) *")}</span>
                 <input
                   type="number"
                   min={1}
@@ -291,7 +293,7 @@ export function ManageProductsPage() {
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <label className="space-y-1">
-                <span className="font-semibold text-[#18221D]">Material Cost Est. (₹)</span>
+                <span className="font-semibold text-[#18221D]">{tUi("Material Cost Est. (₹)")}</span>
                 <input
                   type="number"
                   min={0}
@@ -301,7 +303,7 @@ export function ManageProductsPage() {
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold text-[#18221D]">Labour Cost Est. (₹)</span>
+                <span className="font-semibold text-[#18221D]">{tUi("Labour Cost Est. (₹)")}</span>
                 <input
                   type="number"
                   min={0}
@@ -311,7 +313,7 @@ export function ManageProductsPage() {
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold text-[#18221D]">Member Payout Rate (₹)</span>
+                <span className="font-semibold text-[#18221D]">{tUi("Member Payout Rate (₹)")}</span>
                 <input
                   type="number"
                   min={0}
@@ -321,7 +323,7 @@ export function ManageProductsPage() {
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold text-[#18221D]">Availability Status</span>
+                <span className="font-semibold text-[#18221D]">{tUi("Availability Status")}</span>
                 <select
                   value={form.availability_status}
                   onChange={(e) =>
@@ -329,17 +331,17 @@ export function ManageProductsPage() {
                   }
                   className="w-full min-h-[38px] px-3 py-1 text-sm bg-white border border-[#DCE3DC] rounded-lg"
                 >
-                  <option value="available">Available</option>
-                  <option value="made_to_order">Made to Order</option>
-                  <option value="limited_capacity">Limited Capacity</option>
-                  <option value="unavailable">Unavailable</option>
+                  <option value="available">{tUi("Available")}</option>
+                  <option value="made_to_order">{tUi("Made to Order")}</option>
+                  <option value="limited_capacity">{tUi("Limited Capacity")}</option>
+                  <option value="unavailable">{tUi("Unavailable")}</option>
                 </select>
               </label>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="space-y-1">
-                <span className="font-semibold text-[#18221D]">Customization Options (comma-separated)</span>
+                <span className="font-semibold text-[#18221D]">{tUi("Customization Options (comma-separated)")}</span>
                 <input
                   value={form.customization_options_text}
                   onChange={(e) => setForm((f) => ({ ...f, customization_options_text: e.target.value }))}
@@ -347,7 +349,7 @@ export function ManageProductsPage() {
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-semibold text-[#18221D]">Required Member Skills (comma-separated)</span>
+                <span className="font-semibold text-[#18221D]">{tUi("Required Member Skills (comma-separated)")}</span>
                 <input
                   value={form.required_skills_text}
                   onChange={(e) => setForm((f) => ({ ...f, required_skills_text: e.target.value }))}
@@ -362,14 +364,14 @@ export function ManageProductsPage() {
                 onClick={() => setShowForm(false)}
                 className="min-h-[40px] px-4 py-2 text-xs font-semibold text-[#526058] bg-[#FAF8F4] border border-[#E2E6E2] rounded-lg"
               >
-                Cancel
+                {tUi("Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={saveMutation.isPending}
                 className="min-h-[40px] px-5 py-2 text-xs font-bold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-lg"
               >
-                {saveMutation.isPending ? 'Saving...' : editingId ? 'Update Product' : 'Create Product'}
+                {saveMutation.isPending ? tUi("Saving...") : editingId ? tUi("Update Product") : tUi("Create Product")}
               </button>
             </div>
           </form>
@@ -397,10 +399,10 @@ export function ManageProductsPage() {
                   </div>
                   <h3 className="text-base font-bold text-[#18221D] mt-0.5">{p.name}</h3>
                   <div className="text-xs text-[#526058] mt-1 font-mono-num">
-                    {formatINR(p.indicative_price)} / {p.unit} · MOQ {p.minimum_order_quantity} · {p.lead_time_days}d lead
+                    {formatINR(p.indicative_price)} / {p.unit} {tUi("· MOQ")} {p.minimum_order_quantity} · {p.lead_time_days}{tUi("d lead")}
                   </div>
                   <div className="text-[11px] text-[#526058] mt-1 font-mono-num">
-                    Est. Cost {formatINR(p.material_cost_estimate + p.labour_cost_estimate + p.overhead_cost_estimate)} · Payout {formatINR(p.recommended_payout_rate)}/{p.unit}
+                    {tUi("Est. Cost")} {formatINR(p.material_cost_estimate + p.labour_cost_estimate + p.overhead_cost_estimate)} {tUi("· Payout")} {formatINR(p.recommended_payout_rate)}/{p.unit}
                   </div>
                 </div>
 
@@ -411,7 +413,7 @@ export function ManageProductsPage() {
                     className="flex-1 min-h-[36px] px-3 py-1.5 text-xs font-semibold text-[#0F5C52] bg-[#E8F3F1] hover:bg-[#D7EAE6] rounded-lg inline-flex items-center justify-center gap-1"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
-                    <span>Edit</span>
+                    <span>{tUi("Edit")}</span>
                   </button>
                   {p.is_active && (
                     <button
@@ -421,7 +423,7 @@ export function ManageProductsPage() {
                       className="min-h-[36px] px-3 py-1.5 text-xs font-semibold text-[#B91C1C] bg-[#FEF2F2] hover:bg-[#FEE2E2] rounded-lg inline-flex items-center justify-center gap-1"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      <span>Hide</span>
+                      <span>{tUi("Hide")}</span>
                     </button>
                   )}
                 </div>

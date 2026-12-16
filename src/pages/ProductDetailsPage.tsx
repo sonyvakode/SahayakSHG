@@ -8,6 +8,7 @@ import { apiRequest } from '../services/api';
 import type { CustomerOrderRequestItem, ProductItem, WorkspaceAccount } from '../types';
 import { formatINR } from '../utils/format';
 import { resolveProductImage } from '../utils/productImages';
+import { useUiText } from '../i18n/useUiText';
 
 function defaultDeliveryDate(leadDays: number): string {
   const d = new Date();
@@ -16,6 +17,7 @@ function defaultDeliveryDate(leadDays: number): string {
 }
 
 export function ProductDetailsPage() {
+  const tUi = useUiText();
   const { id } = useParams();
   const { user, switchAccount } = useAuth();
   const navigate = useNavigate();
@@ -137,7 +139,7 @@ export function ProductDetailsPage() {
 
   const innerContent = isLoading ? (
     <div className="bg-white border border-[#E2E6E2] rounded-2xl p-8 text-sm text-[#526058]">
-      Loading product details...
+      {tUi("Loading product details...")}
     </div>
   ) : error || !product ? (
     <AlertBanner tone="error" message={error instanceof Error ? error.message : 'Product not found.'} />
@@ -149,7 +151,7 @@ export function ProductDetailsPage() {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F5C52] hover:underline"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Product Catalog</span>
+          <span>{tUi("Back to Product Catalog")}</span>
         </Link>
       </div>
 
@@ -179,31 +181,31 @@ export function ProductDetailsPage() {
 
               <div className="grid grid-cols-3 gap-3 pt-2 border-t border-[#EFF2EF]">
                 <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E2E6E2]">
-                  <div className="text-[11px] text-[#526058]">Indicative Price</div>
+                  <div className="text-[11px] text-[#526058]">{tUi("Indicative Price")}</div>
                   <div className="text-base font-bold font-mono-num text-[#0F5C52] mt-0.5">
                     {formatINR(product.indicative_price)}
                   </div>
-                  <div className="text-[11px] text-[#526058]">per {product.unit}</div>
+                  <div className="text-[11px] text-[#526058]">{tUi("per")} {product.unit}</div>
                 </div>
                 <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E2E6E2]">
-                  <div className="text-[11px] text-[#526058]">Minimum Order</div>
+                  <div className="text-[11px] text-[#526058]">{tUi("Minimum Order")}</div>
                   <div className="text-base font-bold font-mono-num text-[#18221D] mt-0.5">
                     {product.minimum_order_quantity}
                   </div>
                   <div className="text-[11px] text-[#526058]">{product.unit}</div>
                 </div>
                 <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E2E6E2]">
-                  <div className="text-[11px] text-[#526058]">Est. Lead Time</div>
+                  <div className="text-[11px] text-[#526058]">{tUi("Est. Lead Time")}</div>
                   <div className="text-base font-bold font-mono-num text-[#18221D] mt-0.5">
-                    {product.lead_time_days} days
+                    {product.lead_time_days} {tUi("days")}
                   </div>
-                  <div className="text-[11px] text-[#526058]">after quote approval</div>
+                  <div className="text-[11px] text-[#526058]">{tUi("after quote approval")}</div>
                 </div>
               </div>
 
               {product.customization_options.length > 0 && (
                 <div className="pt-2 space-y-2">
-                  <div className="text-xs font-semibold text-[#18221D]">Available Customization Options</div>
+                  <div className="text-xs font-semibold text-[#18221D]">{tUi("Available Customization Options")}</div>
                   <div className="flex flex-wrap gap-2">
                     {product.customization_options.map((opt) => {
                       const active = selectedCustomizations.includes(opt);
@@ -229,7 +231,7 @@ export function ProductDetailsPage() {
               <div className="pt-3 border-t border-[#EFF2EF] flex flex-wrap items-center gap-4 text-xs text-[#526058]">
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-[#0F5C52]" />
-                  <span>Crafted by {product.group_name}</span>
+                  <span>{tUi("Crafted by")} {product.group_name}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin className="w-4 h-4 text-[#0F5C52]" />
@@ -243,9 +245,9 @@ export function ProductDetailsPage() {
         {/* Right Column: Bulk Order Request Form */}
         <div className="lg:col-span-6 bg-white border border-[#E2E6E2] rounded-2xl p-6 space-y-4">
           <div className="border-b border-[#EFF2EF] pb-3">
-            <h2 className="text-lg font-bold text-[#18221D] font-display">Request Bulk Quotation</h2>
+            <h2 className="text-lg font-bold text-[#18221D] font-display">{tUi("Request Bulk Quotation")}</h2>
             <p className="text-xs text-[#526058] mt-1">
-              Submit your requirements below. Our SHG Group Leader reviews capacity and sends a formal quotation for your confirmation before production starts.
+              {tUi("Submit your requirements below. Our SHG Group Leader reviews capacity and sends a formal quotation for your confirmation before production starts.")}
             </p>
           </div>
 
@@ -253,14 +255,14 @@ export function ProductDetailsPage() {
             <div className="p-5 rounded-xl bg-[#EEF7F0] border border-[#CFE6D4] space-y-3">
               <div className="flex items-center gap-2 text-[#15803D] font-bold text-base">
                 <CheckCircle2 className="w-5 h-5" />
-                <span>Request Submitted ({submittedRequest.request_code})</span>
+                <span>{tUi("Request Submitted (")}{submittedRequest.request_code})</span>
               </div>
               <p className="text-sm text-[#18221D]">
-                Your bulk order request for{' '}
+                {tUi("Your bulk order request for")}{' '}
                 <strong className="font-mono-num">
                   {submittedRequest.quantity} {submittedRequest.unit}
                 </strong>{' '}
-                of <strong>{submittedRequest.product_name}</strong> has been sent to the SHG Group Leader for quotation review.
+                {tUi("of")} <strong>{submittedRequest.product_name}</strong> {tUi("has been sent to the SHG Group Leader for quotation review.")}
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
                 <button
@@ -268,14 +270,14 @@ export function ProductDetailsPage() {
                   onClick={() => navigate('/customer')}
                   className="min-h-[42px] px-4 py-2 text-xs font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-lg"
                 >
-                  Track in Customer Portal
+                  {tUi("Track in Customer Portal")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setSubmittedRequest(null)}
                   className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#0F5C52] bg-white border border-[#CFE6D4] rounded-lg"
                 >
-                  Submit Another Request
+                  {tUi("Submit Another Request")}
                 </button>
               </div>
             </div>
@@ -283,12 +285,12 @@ export function ProductDetailsPage() {
             <div className="p-5 rounded-xl bg-[#FAF8F4] border border-[#E2E6E2] space-y-3">
               <div className="flex items-center gap-2 text-sm font-bold text-[#18221D]">
                 <UserCheck className="w-4 h-4 text-[#0F5C52]" />
-                <span>Customer Account Required to Submit Request</span>
+                <span>{tUi("Customer Account Required to Submit Request")}</span>
               </div>
               <p className="text-xs text-[#526058] leading-relaxed">
                 {user
-                  ? `You are currently signed in as ${user.full_name} (${user.role}). Switch to a Customer account or register as a buyer to submit and track bulk order requests.`
-                  : 'Sign in with a Customer account or create a buyer account to submit a bulk order request and receive formal quotations.'}
+                  ? (tUi("You are currently signed in as ") + (user.full_name) + tUi(" (") + (user.role) + tUi("). Switch to a Customer account or register as a buyer to submit and track bulk order requests."))
+                  : tUi("Sign in with a Customer account or create a buyer account to submit a bulk order request and receive formal quotations.")}
               </p>
               {formError && <AlertBanner tone="error" message={formError} />}
               <div className="flex flex-wrap gap-2.5 pt-1">
@@ -300,15 +302,15 @@ export function ProductDetailsPage() {
                     className="min-h-[42px] px-4 py-2 text-xs font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-lg"
                   >
                     {switchingCustomer
-                      ? 'Switching...'
-                      : `Use Buyer Account (${seededCustomerAccount.full_name})`}
+                      ? tUi("Switching...")
+                      : (tUi("Use Buyer Account (") + (seededCustomerAccount.full_name) + tUi(")"))}
                   </button>
                 )}
                 <Link
                   to="/login?tab=customer"
                   className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#0F5C52] bg-white border border-[#DCE3DC] hover:bg-[#E8F3F1] rounded-lg inline-flex items-center"
                 >
-                  Sign In / Create Buyer Account
+                  {tUi("Sign In / Create Buyer Account")}
                 </Link>
               </div>
             </div>
@@ -319,7 +321,7 @@ export function ProductDetailsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#18221D] mb-1">
-                    Quantity ({product.unit}) *
+                    {tUi("Quantity (")}{product.unit}) *
                   </label>
                   <input
                     type="number"
@@ -330,14 +332,14 @@ export function ProductDetailsPage() {
                     className="w-full min-h-[42px] px-3 py-2 text-sm font-mono-num border border-[#DCE3DC] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
                   />
                   <div className="mt-1 text-[11px] text-[#526058] font-mono-num">
-                    Min. {product.minimum_order_quantity} · Est. total ~{' '}
+                    {tUi("Min.")} {product.minimum_order_quantity} {tUi("· Est. total ~")}{' '}
                     {formatINR(Number(quantity || 0) * product.indicative_price)}
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-[#18221D] mb-1">
-                    Preferred Delivery Date *
+                    {tUi("Preferred Delivery Date *")}
                   </label>
                   <div className="relative">
                     <Calendar className="w-4 h-4 text-[#526058] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -354,13 +356,13 @@ export function ProductDetailsPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#18221D] mb-1">
-                  Delivery Location (City / Address) *
+                  {tUi("Delivery Location (City / Address) *")}
                 </label>
                 <input
                   type="text"
                   value={deliveryLocation}
                   onChange={(e) => setDeliveryLocation(e.target.value)}
-                  placeholder="e.g., Banjara Hills, Hyderabad, Telangana"
+                  placeholder={tUi("e.g., Banjara Hills, Hyderabad, Telangana")}
                   required
                   className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
                 />
@@ -368,20 +370,20 @@ export function ProductDetailsPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#18221D] mb-1">
-                  Customization &amp; Packaging Details
+                  {tUi("Customization & Packaging Details")}
                 </label>
                 <input
                   type="text"
                   value={customNotes}
                   onChange={(e) => setCustomNotes(e.target.value)}
-                  placeholder="Logo placement, preferred print colors, bundle size..."
+                  placeholder={tUi("Logo placement, preferred print colors, bundle size...")}
                   className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#18221D] mb-1">Contact Name *</label>
+                  <label className="block text-xs font-semibold text-[#18221D] mb-1">{tUi("Contact Name *")}</label>
                   <input
                     type="text"
                     value={customerName}
@@ -391,12 +393,12 @@ export function ProductDetailsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#18221D] mb-1">Organization / Store</label>
+                  <label className="block text-xs font-semibold text-[#18221D] mb-1">{tUi("Organization / Store")}</label>
                   <input
                     type="text"
                     value={customerOrg}
                     onChange={(e) => setCustomerOrg(e.target.value)}
-                    placeholder="Optional business or NGO name"
+                    placeholder={tUi("Optional business or NGO name")}
                     className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#DCE3DC] rounded-lg"
                   />
                 </div>
@@ -404,7 +406,7 @@ export function ProductDetailsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#18221D] mb-1">Phone Number *</label>
+                  <label className="block text-xs font-semibold text-[#18221D] mb-1">{tUi("Phone Number *")}</label>
                   <input
                     type="tel"
                     value={customerPhone}
@@ -414,7 +416,7 @@ export function ProductDetailsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#18221D] mb-1">Email Address *</label>
+                  <label className="block text-xs font-semibold text-[#18221D] mb-1">{tUi("Email Address *")}</label>
                   <input
                     type="email"
                     value={customerEmail}
@@ -427,13 +429,13 @@ export function ProductDetailsPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#18221D] mb-1">
-                  Additional Instructions
+                  {tUi("Additional Instructions")}
                 </label>
                 <textarea
                   rows={2}
                   value={additionalInstructions}
                   onChange={(e) => setAdditionalInstructions(e.target.value)}
-                  placeholder="Any delivery window notes, sample requests, or inspection requirements..."
+                  placeholder={tUi("Any delivery window notes, sample requests, or inspection requirements...")}
                   className="w-full px-3 py-2 text-sm border border-[#DCE3DC] rounded-lg"
                 />
               </div>
@@ -441,7 +443,7 @@ export function ProductDetailsPage() {
               <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E2E6E2] text-xs text-[#526058] flex items-center gap-2">
                 <Clock className="w-4 h-4 text-[#0F5C52] shrink-0" />
                 <span>
-                  Orders are confirmed only after you review and accept the formal quotation issued by the SHG Group Leader.
+                  {tUi("Orders are confirmed only after you review and accept the formal quotation issued by the SHG Group Leader.")}
                 </span>
               </div>
 
@@ -453,10 +455,10 @@ export function ProductDetailsPage() {
                 <Package className="w-4 h-4" />
                 <span>
                   {requestMutation.isPending
-                    ? 'Submitting Request...'
+                    ? tUi("Submitting Request...")
                     : product.availability_status === 'unavailable'
-                    ? 'Currently Unavailable'
-                    : 'Submit Bulk Order Request'}
+                    ? tUi("Currently Unavailable")
+                    : tUi("Submit Bulk Order Request")}
                 </span>
               </button>
             </form>
@@ -476,21 +478,21 @@ export function ProductDetailsPage() {
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5 shrink-0">
             <span className="w-8 h-8 rounded-lg bg-[#0F5C52] text-white flex items-center justify-center font-bold text-sm font-display">
-              S
+              {tUi("S")}
             </span>
             <span className="text-lg font-bold tracking-tight text-[#0F5C52] font-display whitespace-nowrap">
-              SahayakSHG
+              {tUi("SahayakSHG")}
             </span>
           </Link>
           <div className="flex items-center gap-3 text-xs font-semibold">
             <Link to="/catalog" className="text-[#0F5C52]">
-              Catalog
+              {tUi("Catalog")}
             </Link>
             <Link
               to="/login"
               className="px-4 py-2 text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-lg"
             >
-              Sign In
+              {tUi("Sign In")}
             </Link>
           </div>
         </div>

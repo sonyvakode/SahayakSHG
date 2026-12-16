@@ -7,6 +7,7 @@ import { apiRequest } from '../services/api';
 import type { WorkspaceAccount } from '../types';
 import { LANGUAGE_LABELS } from '../utils/i18n';
 import { MemberAvatar } from './ui/CommonUI';
+import { useUiText } from '../i18n/useUiText';
 
 interface SwitchAccountModalProps {
   open: boolean;
@@ -14,6 +15,7 @@ interface SwitchAccountModalProps {
 }
 
 export function SwitchAccountModal({ open, onClose }: SwitchAccountModalProps) {
+  const tUi = useUiText();
   const { user, switchAccount } = useAuth();
   const navigate = useNavigate();
   const [switchingId, setSwitchingId] = useState<number | null>(null);
@@ -65,16 +67,16 @@ export function SwitchAccountModal({ open, onClose }: SwitchAccountModalProps) {
         <div className="bg-white px-5 py-4 border-b border-[#E2E6E2] flex items-center justify-between gap-3">
           <div>
             <h2 id="switch-account-title" className="text-lg font-bold text-[#18221D] font-display">
-              Switch Account
+              {tUi("Switch Account")}
             </h2>
             <p className="text-xs text-[#526058]">
-              {data?.group_name || "Sakhi Women's Self-Help Group"} · Select Leader, Member, or Buyer view
+              {data?.group_name || "Sakhi Women's Self-Help Group"} {tUi("· Select Leader, Member, or Buyer view")}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close account switcher"
+            aria-label={tUi("Close account switcher")}
             className="p-2 rounded-lg text-[#526058] hover:bg-[#E8F3F1] hover:text-[#0F5C52] min-h-[40px] min-w-[40px] flex items-center justify-center"
           >
             <X className="w-5 h-5" />
@@ -100,7 +102,7 @@ export function SwitchAccountModal({ open, onClose }: SwitchAccountModalProps) {
                 <div className="space-y-2">
                   <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#0F5C52]">
                     <Shield className="w-3.5 h-3.5" />
-                    <span>Group Leader Account</span>
+                    <span>{tUi("Group Leader Account")}</span>
                   </div>
                   <button
                     type="button"
@@ -119,20 +121,20 @@ export function SwitchAccountModal({ open, onClose }: SwitchAccountModalProps) {
                           {leaderAccount.full_name}
                         </div>
                         <div className="text-xs text-[#526058]">
-                          SHG Group Leader · Full workspace management (orders, allocation, quality, payouts)
+                          {tUi("SHG Group Leader · Full workspace management (orders, allocation, quality, payouts)")}
                         </div>
                       </div>
                     </div>
                     <div className="shrink-0">
                       {switchingId === leaderAccount.user_id ? (
-                        <span className="text-xs font-semibold text-[#0F5C52]">Switching...</span>
+                        <span className="text-xs font-semibold text-[#0F5C52]">{tUi("Switching...")}</span>
                       ) : user?.id === leaderAccount.user_id ? (
                         <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F5C52]">
                           <Check className="w-4 h-4" />
-                          Active
+                          {tUi("Active")}
                         </span>
                       ) : (
-                        <span className="text-xs font-semibold text-[#0F5C52]">Open Leader View</span>
+                        <span className="text-xs font-semibold text-[#0F5C52]">{tUi("Open Leader View")}</span>
                       )}
                     </div>
                   </button>
@@ -142,7 +144,7 @@ export function SwitchAccountModal({ open, onClose }: SwitchAccountModalProps) {
               <div className="space-y-2">
                 <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#3B2F63]">
                   <Users className="w-3.5 h-3.5" />
-                  <span>Individual Worker Accounts ({memberAccounts.length})</span>
+                  <span>{tUi("Individual Worker Accounts (")}{memberAccounts.length})</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {memberAccounts.map((acc) => {
@@ -170,12 +172,12 @@ export function SwitchAccountModal({ open, onClose }: SwitchAccountModalProps) {
                               {acc.skills.join(' & ') || 'SHG Member'}
                             </div>
                             <div className="text-[11px] text-[#526058] mt-0.5 font-mono-num">
-                              {acc.member_code} · {LANGUAGE_LABELS[acc.preferred_language] || acc.preferred_language}
+                              {acc.member_code} · {tUi(LANGUAGE_LABELS[acc.preferred_language] || acc.preferred_language)}
                             </div>
                           </div>
                         </div>
                         <div className="shrink-0 text-[11px] font-semibold text-[#0F5C52]">
-                          {isBusy ? 'Opening...' : isCurrent ? 'Active' : 'Switch'}
+                          {isBusy ? tUi("Opening...") : isCurrent ? tUi("Active") : tUi("Switch")}
                         </div>
                       </button>
                     );
@@ -186,7 +188,7 @@ export function SwitchAccountModal({ open, onClose }: SwitchAccountModalProps) {
                 <div className="space-y-2">
                   <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#0F5C52]">
                     <ShoppingBag className="w-3.5 h-3.5" />
-                    <span>Customer / Buyer Account</span>
+                    <span>{tUi("Customer / Buyer Account")}</span>
                   </div>
                   <div className="space-y-2">
                     {customerAccounts.map((acc) => {
@@ -211,12 +213,12 @@ export function SwitchAccountModal({ open, onClose }: SwitchAccountModalProps) {
                             <div className="min-w-0">
                               <div className="font-semibold text-sm text-[#18221D] truncate">{acc.full_name}</div>
                               <div className="text-xs text-[#526058] truncate">
-                                {acc.organization_name || 'Buyer Organization'} · Browse catalog, request bulk quotes &amp; track orders
+                                {acc.organization_name || 'Buyer Organization'} {tUi("· Browse catalog, request bulk quotes & track orders")}
                               </div>
                             </div>
                           </div>
                           <div className="shrink-0 text-xs font-semibold text-[#3B2F63]">
-                            {isBusy ? 'Switching...' : isCurrent ? 'Active' : 'Open Buyer Portal'}
+                            {isBusy ? tUi("Switching...") : isCurrent ? tUi("Active") : tUi("Open Buyer Portal")}
                           </div>
                         </button>
                       );
@@ -230,14 +232,14 @@ export function SwitchAccountModal({ open, onClose }: SwitchAccountModalProps) {
 
         <div className="bg-white px-5 py-3.5 border-t border-[#E2E6E2] flex flex-wrap items-center justify-between gap-2 text-xs">
           <Link to="/catalog" onClick={onClose} className="font-semibold text-[#0F5C52] hover:underline">
-            Browse Public Product Catalog →
+            {tUi("Browse Public Product Catalog →")}
           </Link>
           <Link
             to="/login"
             onClick={onClose}
             className="font-semibold text-[#0F5C52] hover:underline"
           >
-            Sign In / Create Account
+            {tUi("Sign In / Create Account")}
           </Link>
         </div>
       </div>

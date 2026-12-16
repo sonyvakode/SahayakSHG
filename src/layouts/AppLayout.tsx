@@ -30,6 +30,7 @@ import { useOffline } from '../contexts/OfflineContext';
 import { apiRequest } from '../services/api';
 import type { LanguageCode } from '../types';
 import { LANGUAGE_LABELS } from '../utils/i18n';
+import { useUiText } from '../i18n/useUiText';
 
 interface NavItem {
   to: string;
@@ -104,6 +105,7 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
+  const tUi = useUiText();
   const { user, logout } = useAuth();
   const { language, setLanguage, t } = useLanguage();
   const { isOnline, pendingQueue, syncing, lastSyncMessage, syncNow, clearSyncMessage } = useOffline();
@@ -177,11 +179,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             {user.role === 'customer' ? user.organization_name || 'Buyer Account' : user.group_name || 'SHG Workspace'}
           </div>
           <div className="mt-0.5 truncate">
-            {user.full_name} · {user.role === 'leader' ? 'Group Leader' : user.role === 'customer' ? 'Customer / Buyer' : 'Member'}
+            {user.full_name} · {user.role === 'leader' ? tUi("Group Leader") : user.role === 'customer' ? tUi("Customer / Buyer") : tUi("Member")}
           </div>
         </div>
 
-        <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-0.5" aria-label="Primary Navigation">
+        <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-0.5" aria-label={tUi("Primary Navigation")}>
           {visibleNav.map((item) => {
             const Icon = item.icon;
             const active = isNavItemActive(item);
@@ -214,7 +216,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             className="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-white/90 hover:bg-white/10 rounded-lg transition-colors min-h-[40px]"
           >
             <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Switch Account</span>
+            <span>{tUi("Switch Account")}</span>
           </button>
           <button
             type="button"
@@ -240,7 +242,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 className="p-2 text-white hover:bg-white/10 rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center"
-                aria-label="Close menu"
+                aria-label={tUi("Close menu")}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -250,7 +252,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 {user.role === 'customer' ? user.organization_name || 'Buyer Account' : user.group_name || 'SHG Workspace'}
               </div>
               <div className="mt-0.5 truncate">
-                {user.full_name} · {user.role === 'leader' ? 'Group Leader' : user.role === 'customer' ? 'Customer / Buyer' : 'Member'}
+                {user.full_name} · {user.role === 'leader' ? tUi("Group Leader") : user.role === 'customer' ? tUi("Customer / Buyer") : tUi("Member")}
               </div>
             </div>
             <nav className="flex-1 overflow-y-auto p-3 space-y-1">
@@ -282,7 +284,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-white hover:bg-white/10 rounded-lg min-h-[42px]"
               >
                 <RefreshCw className="w-4 h-4" />
-                <span>Switch Account</span>
+                <span>{tUi("Switch Account")}</span>
               </button>
               <button
                 type="button"
@@ -306,7 +308,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setMobileOpen(true)}
               className="lg:hidden p-2 -ml-2 text-[#18221D] hover:bg-[#E8F3F1] rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center"
-              aria-label="Open navigation menu"
+              aria-label={tUi("Open navigation menu")}
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -317,7 +319,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-2.5 shrink-0">
             <label htmlFor="global-lang-select" className="sr-only">
-              Select Language
+              {tUi("Select Language")}
             </label>
             <select
               id="global-lang-select"
@@ -327,7 +329,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             >
               {(Object.keys(LANGUAGE_LABELS) as LanguageCode[]).map((code) => (
                 <option key={code} value={code}>
-                  {LANGUAGE_LABELS[code]}
+                  {tUi(LANGUAGE_LABELS[code])}
                 </option>
               ))}
             </select>
@@ -335,7 +337,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <Link
               to="/notifications"
               className="relative p-2 text-[#18221D] hover:bg-[#E8F3F1] rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 text-xs font-medium min-h-[38px]"
-              aria-label="Notifications"
+              aria-label={tUi("Notifications")}
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
@@ -349,13 +351,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#0F5C52] bg-[#E8F3F1] hover:bg-[#D7EAE6] border border-[#CFE6D4] rounded-lg transition-colors whitespace-nowrap min-h-[38px]"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Switch Account</span>
+              <span className="hidden sm:inline">{tUi("Switch Account")}</span>
             </button>
 
             <Link
               to="/settings"
               className="p-2 text-[#0F5C52] bg-[#F3F0FF] border border-[#DDD6FE] hover:bg-[#EDE9FE] rounded-lg transition-colors flex items-center justify-center min-h-[38px] min-w-[38px]"
-              aria-label="Profile Settings"
+              aria-label={tUi("Profile Settings")}
               title={user.full_name}
             >
               <UserCircle className="w-4 h-4 text-[#3B2F63]" />
@@ -404,14 +406,14 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 {!isOnline && <WifiOff className="w-4 h-4 shrink-0" />}
                 <span>
                   {!isOnline
-                    ? `Offline mode active · Cached pages remain readable. ${
-                        pendingQueue.length > 0
+                    ? (tUi("Offline mode active · Cached pages remain readable. ") + (pendingQueue.length > 0
                           ? `${pendingQueue.length} update(s) queued to sync.`
-                          : 'New production logs will queue locally.'
-                      }`
+                          : 'New production logs will queue locally.'))
                     : pendingQueue.length > 0
-                    ? `${pendingQueue.length} offline production update(s) ready to sync.`
-                    : lastSyncMessage}
+                    ? ((pendingQueue.length) + tUi(" offline production update(s) ready to sync."))
+                    : lastSyncMessage
+                    ? tUi(lastSyncMessage)
+                    : ''}
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -422,7 +424,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                     onClick={() => void syncNow()}
                     className="px-3 py-1.5 font-semibold text-white bg-[#0F5C52] rounded-lg hover:bg-[#0B463E] disabled:opacity-50"
                   >
-                    {syncing ? 'Syncing...' : 'Sync Now'}
+                    {syncing ? tUi("Syncing...") : tUi("Sync Now")}
                   </button>
                 )}
                 {lastSyncMessage && pendingQueue.length === 0 && isOnline && (
@@ -431,7 +433,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                     onClick={clearSyncMessage}
                     className="px-2 py-1 font-semibold underline"
                   >
-                    Dismiss
+                    {tUi("Dismiss")}
                   </button>
                 )}
               </div>
@@ -443,7 +445,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         {/* Mobile Bottom Navigation Bar */}
         <nav
           className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E2E6E2] grid grid-cols-4 h-16"
-          aria-label="Mobile Quick Navigation"
+          aria-label={tUi("Mobile Quick Navigation")}
         >
           {mobileQuickLinks.map((item) => {
             const Icon = item.icon;

@@ -12,8 +12,10 @@ import {
 import { apiRequest } from '../services/api';
 import type { MemberItem, OrderItem, TargetRecommendation } from '../types';
 import { formatDate } from '../utils/format';
+import { useUiText } from '../i18n/useUiText';
 
 export function AssignTargetPage() {
+  const tUi = useUiText();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
 
@@ -138,8 +140,8 @@ export function AssignTargetPage() {
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       <PageHeader
-        title="Assign Work Target"
-        subtitle="Select an order and SHG member, validate against capacity and current workload, and save required skills, deadline, and work notes."
+        title={tUi("Assign Work Target")}
+        subtitle={tUi("Select an order and SHG member, validate against capacity and current workload, and save required skills, deadline, and work notes.")}
         actions={
           <div className="flex flex-wrap gap-2">
             <Link
@@ -147,13 +149,13 @@ export function AssignTargetPage() {
               className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#0F5C52] bg-[#E8F3F1] border border-[#CFE6D4] rounded-lg flex items-center gap-1.5"
             >
               <UserPlus className="w-4 h-4" />
-              <span>Add Member</span>
+              <span>{tUi("Add Member")}</span>
             </Link>
             <Link
               to="/allocations"
               className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#3B2F63] bg-[#F3F0FF] border border-[#DDD6FE] rounded-lg flex items-center gap-1.5"
             >
-              <span>Group Allocation</span>
+              <span>{tUi("Group Allocation")}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -171,13 +173,13 @@ export function AssignTargetPage() {
               to={orderId ? `/orders/${orderId}` : '/orders'}
               className="min-h-[38px] px-3 py-1.5 text-xs font-semibold bg-white border border-[#CFE6D4] text-[#0F5C52] rounded-lg flex items-center"
             >
-              View Order Progress
+              {tUi("View Order Progress")}
             </Link>
             <Link
               to="/production"
               className="min-h-[38px] px-3 py-1.5 text-xs font-semibold bg-[#0F5C52] text-white rounded-lg flex items-center"
             >
-              Production Log
+              {tUi("Production Log")}
             </Link>
           </div>
         </div>
@@ -188,11 +190,11 @@ export function AssignTargetPage() {
         <LoadingRows rows={5} />
       ) : (
         <div className="space-y-6">
-          <SurfaceCard title="1. Select Order and SHG Member">
+          <SurfaceCard title={tUi("1. Select Order and SHG Member")}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="target-order" className="block text-xs font-medium text-[#526058] mb-1">
-                  Order *
+                  {tUi("Order *")}
                 </label>
                 <select
                   id="target-order"
@@ -206,7 +208,7 @@ export function AssignTargetPage() {
                 >
                   {activeOrders.map((o) => (
                     <option key={o.id} value={o.id}>
-                      {o.order_code} · {o.product_name} ({o.quantity} {o.unit}, {o.quantity - o.total_assigned_quantity} open)
+                      {o.order_code} · {o.product_name} ({o.quantity} {o.unit}, {o.quantity - o.total_assigned_quantity} {tUi("open)")}
                     </option>
                   ))}
                 </select>
@@ -214,7 +216,7 @@ export function AssignTargetPage() {
 
               <div>
                 <label htmlFor="target-member" className="block text-xs font-medium text-[#526058] mb-1">
-                  SHG Member *
+                  {tUi("SHG Member *")}
                 </label>
                 <select
                   id="target-member"
@@ -228,7 +230,7 @@ export function AssignTargetPage() {
                 >
                   {(members || []).map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.full_name} ({m.member_code} · {m.remaining_capacity} free / {m.available_capacity} cap)
+                      {m.full_name} ({m.member_code} · {m.remaining_capacity} {tUi("free /")} {m.available_capacity} {tUi("cap)")}
                     </option>
                   ))}
                 </select>
@@ -241,7 +243,7 @@ export function AssignTargetPage() {
           ) : rec ? (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Left 2 Columns: Member & Order Capacity Context + Target Form */}
-              <SurfaceCard className="lg:col-span-2" title="2. Target Specification & Validation">
+              <SurfaceCard className="lg:col-span-2" title={tUi("2. Target Specification & Validation")}>
                 <div className="space-y-5">
                   <div className="flex items-center justify-between gap-3 p-3.5 bg-[#FAF8F4] border border-[#E2E6E2] rounded-xl">
                     <div className="flex items-center gap-3">
@@ -249,7 +251,7 @@ export function AssignTargetPage() {
                       <div>
                         <div className="font-semibold text-sm text-[#18221D]">{rec.member_name}</div>
                         <div className="text-xs text-[#526058]">
-                          {rec.member_code} · Skills: {rec.member_skills.join(', ') || 'General'}
+                          {rec.member_code} {tUi("· Skills:")} {rec.member_skills.join(', ') || 'General'}
                         </div>
                       </div>
                     </div>
@@ -260,35 +262,35 @@ export function AssignTargetPage() {
                           : 'bg-[#FFF7ED] text-[#C2410C] border-[#FED7AA]'
                       }`}
                     >
-                      {rec.is_available ? 'Available' : 'Marked Unavailable'}
+                      {rec.is_available ? tUi("Available") : tUi("Marked Unavailable")}
                     </span>
                   </div>
 
                   {/* Order & Member Capacity Numbers */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div className="p-3 rounded-xl bg-white border border-[#E2E6E2]">
-                      <div className="text-[#526058]">Order Quantity</div>
+                      <div className="text-[#526058]">{tUi("Order Quantity")}</div>
                       <div className="mt-1 text-base font-bold font-mono-num text-[#18221D]">
                         {rec.order_quantity} {rec.unit}
                       </div>
                       <div className="text-[11px] text-[#526058] mt-0.5">
-                        {rec.order_remaining_to_allocate} {rec.unit} open
+                        {rec.order_remaining_to_allocate} {rec.unit} {tUi("open")}
                       </div>
                     </div>
                     <div className="p-3 rounded-xl bg-white border border-[#E2E6E2]">
-                      <div className="text-[#526058]">Member Capacity</div>
+                      <div className="text-[#526058]">{tUi("Member Capacity")}</div>
                       <div className="mt-1 text-base font-bold font-mono-num text-[#18221D]">
                         {rec.member_capacity} {rec.unit}
                       </div>
                     </div>
                     <div className="p-3 rounded-xl bg-white border border-[#E2E6E2]">
-                      <div className="text-[#526058]">Existing Workload</div>
+                      <div className="text-[#526058]">{tUi("Existing Workload")}</div>
                       <div className="mt-1 text-base font-bold font-mono-num text-[#C2410C]">
                         {rec.current_workload} {rec.unit}
                       </div>
                     </div>
                     <div className="p-3 rounded-xl bg-[#EEF7F0] border border-[#CFE6D4]">
-                      <div className="text-[#15803D]">Available Capacity</div>
+                      <div className="text-[#15803D]">{tUi("Available Capacity")}</div>
                       <div className="mt-1 text-base font-bold font-mono-num text-[#0F5C52]">
                         {rec.available_capacity} {rec.unit}
                       </div>
@@ -299,7 +301,7 @@ export function AssignTargetPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="target-qty-input" className="block text-xs font-medium text-[#18221D] mb-1">
-                        Assigned Quantity ({rec.unit}) *
+                        {tUi("Assigned Quantity (")}{rec.unit}) *
                       </label>
                       <input
                         id="target-qty-input"
@@ -312,7 +314,7 @@ export function AssignTargetPage() {
                     </div>
                     <div>
                       <label htmlFor="target-deadline-input" className="block text-xs font-medium text-[#18221D] mb-1">
-                        Deadline (Order due {formatDate(rec.order_deadline || rec.deadline)})
+                        {tUi("Deadline (Order due")} {formatDate(rec.order_deadline || rec.deadline)})
                       </label>
                       <input
                         id="target-deadline-input"
@@ -327,7 +329,7 @@ export function AssignTargetPage() {
                   {/* Required Skills */}
                   <div className="space-y-2">
                     <label className="block text-xs font-medium text-[#18221D]">
-                      Required Skills
+                      {tUi("Required Skills")}
                     </label>
                     <div className="flex flex-wrap gap-2">
                       {availableSkillOptions.map((skill) => {
@@ -359,7 +361,7 @@ export function AssignTargetPage() {
                             handleAddCustomSkill();
                           }
                         }}
-                        placeholder="Add another required skill..."
+                        placeholder={tUi("Add another required skill...")}
                         className="flex-1 min-h-[38px] px-3 py-1.5 text-xs border border-[#E2E6E2] rounded-lg bg-white"
                       />
                       <button
@@ -368,7 +370,7 @@ export function AssignTargetPage() {
                         className="min-h-[38px] px-3 py-1.5 text-xs font-semibold text-[#0F5C52] bg-[#E8F3F1] border border-[#CFE6D4] rounded-lg flex items-center gap-1"
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>Add</span>
+                        <span>{tUi("Add")}</span>
                       </button>
                     </div>
                   </div>
@@ -376,14 +378,14 @@ export function AssignTargetPage() {
                   {/* Notes */}
                   <div>
                     <label htmlFor="target-notes-input" className="block text-xs font-medium text-[#18221D] mb-1">
-                      Notes &amp; Work Instructions
+                      {tUi("Notes & Work Instructions")}
                     </label>
                     <textarea
                       id="target-notes-input"
                       rows={3}
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
-                      placeholder="Add stitching, finishing, quality, or batch delivery notes for the member..."
+                      placeholder={tUi("Add stitching, finishing, quality, or batch delivery notes for the member...")}
                       className="w-full px-3 py-2 text-sm border border-[#E2E6E2] rounded-lg bg-white"
                     />
                   </div>
@@ -398,7 +400,7 @@ export function AssignTargetPage() {
                   {exceedsCapacity && (
                     <div className="bg-[#FFF7ED] border border-[#FED7AA] rounded-xl p-4 space-y-2.5 text-xs">
                       <div className="font-semibold text-[#C2410C]">
-                        Capacity Warning: Target ({targetQty}) exceeds {rec.member_name}&apos;s available capacity ({rec.available_capacity} {rec.unit}).
+                        {tUi("Capacity Warning: Target (")}{targetQty}{tUi(") exceeds")} {rec.member_name}{tUi("'s available capacity (")}{rec.available_capacity} {rec.unit}).
                       </div>
                       <label className="flex items-center gap-2 text-[#18221D] font-medium cursor-pointer">
                         <input
@@ -407,13 +409,13 @@ export function AssignTargetPage() {
                           onChange={(e) => setCapacityOverride(e.target.checked)}
                           className="w-4 h-4 accent-[#C2410C]"
                         />
-                        <span>Confirm explicit capacity override</span>
+                        <span>{tUi("Confirm explicit capacity override")}</span>
                       </label>
                       {capacityOverride && (
                         <input
                           value={overrideReason}
                           onChange={(e) => setOverrideReason(e.target.value)}
-                          placeholder="Reason for overriding capacity (e.g., extra weekend hours agreed)"
+                          placeholder={tUi("Reason for overriding capacity (e.g., extra weekend hours agreed)")}
                           className="w-full min-h-[40px] px-3 py-1.5 border border-[#FED7AA] rounded-lg bg-white"
                         />
                       )}
@@ -431,7 +433,7 @@ export function AssignTargetPage() {
                     className="w-full sm:w-auto min-h-[46px] px-6 py-2.5 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] disabled:opacity-50 rounded-lg flex items-center justify-center gap-2"
                   >
                     <Target className="w-4 h-4" />
-                    <span>{assignMutation.isPending ? 'Assigning Work...' : 'Save & Assign Work Target'}</span>
+                    <span>{assignMutation.isPending ? tUi("Assigning Work...") : tUi("Save & Assign Work Target")}</span>
                   </button>
                 </div>
               </SurfaceCard>
@@ -444,13 +446,13 @@ export function AssignTargetPage() {
                       <Cpu className="w-4 h-4" />
                     </div>
                     <div>
-                      <div className="text-xs font-semibold">Recommended Target</div>
-                      <div className="text-xs text-[#526058]">Allocation Fit Score: {rec.score}</div>
+                      <div className="text-xs font-semibold">{tUi("Recommended Target")}</div>
+                      <div className="text-xs text-[#526058]">{tUi("Allocation Fit Score:")} {rec.score}</div>
                     </div>
                   </div>
 
                   <div className="p-4 bg-white border border-[#DDD6FE] rounded-xl text-center">
-                    <div className="text-xs text-[#526058]">Suggested Quantity</div>
+                    <div className="text-xs text-[#526058]">{tUi("Suggested Quantity")}</div>
                     <div className="mt-1 text-3xl font-bold font-mono-num text-[#0F5C52]">
                       {rec.recommended_target} <span className="text-sm font-normal text-[#526058]">{rec.unit}</span>
                     </div>
@@ -464,7 +466,7 @@ export function AssignTargetPage() {
                   onClick={() => setTargetQty(rec.recommended_target)}
                   className="w-full min-h-[42px] px-4 py-2 text-xs font-semibold text-[#3B2F63] bg-white border border-[#DDD6FE] hover:bg-[#FAF8F4] rounded-lg"
                 >
-                  Apply Recommended Target ({rec.recommended_target})
+                  {tUi("Apply Recommended Target (")}{rec.recommended_target})
                 </button>
               </div>
             </div>

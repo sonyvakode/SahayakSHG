@@ -14,6 +14,7 @@ import {
 import { apiRequest } from '../services/api';
 import type { EarningItem } from '../types';
 import { formatINR } from '../utils/format';
+import { useUiText } from '../i18n/useUiText';
 
 interface EarningsResponse {
   items: EarningItem[];
@@ -27,6 +28,7 @@ interface EarningsResponse {
 }
 
 export function EarningsPage() {
+  const tUi = useUiText();
   const queryClient = useQueryClient();
   const [message, setMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -44,7 +46,13 @@ export function EarningsPage() {
       }),
     onSuccess: (res) => {
       setErrorMsg(null);
-      setMessage(`Created payout record ${res.payout_code} for ${formatINR(res.amount)}. Go to Payouts to approve.`);
+      setMessage(
+        tUi('Created payout record ') +
+          res.payout_code +
+          tUi(' for ') +
+          formatINR(res.amount) +
+          tUi('. Go to Payouts to approve.'),
+      );
       queryClient.invalidateQueries({ queryKey: ['earnings'] });
       queryClient.invalidateQueries({ queryKey: ['payouts'] });
     },
@@ -54,8 +62,8 @@ export function EarningsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Member Earnings Ledger"
-        subtitle="Member earnings are calculated automatically from accepted pieces multiplied by the agreed order payout rate."
+        title={tUi("Member Earnings Ledger")}
+        subtitle={tUi("Member earnings are calculated automatically from accepted pieces multiplied by the agreed order payout rate.")}
         actions={
           <div className="flex flex-wrap gap-2">
             <Link
@@ -63,21 +71,21 @@ export function EarningsPage() {
               className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md"
             >
               <Wallet className="w-3.5 h-3.5" />
-              <span>Payout Summary</span>
+              <span>{tUi("Payout Summary")}</span>
             </Link>
             <Link
               to="/reconciliation"
               className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-medium text-[#18221D] bg-white border border-[#DCE3DC] hover:bg-[#FAF8F4] rounded-md"
             >
               <Scale className="w-3.5 h-3.5 text-[#0F5C52]" />
-              <span>Reconciliation</span>
+              <span>{tUi("Reconciliation")}</span>
             </Link>
             <Link
               to="/member-earnings"
               className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-medium text-[#3B2F63] bg-[#F3F0FF] border border-[#DDD6FE] hover:bg-[#EDE9FE] rounded-md"
             >
               <Volume2 className="w-3.5 h-3.5" />
-              <span>Audio Summaries</span>
+              <span>{tUi("Audio Summaries")}</span>
             </Link>
           </div>
         }
@@ -95,24 +103,24 @@ export function EarningsPage() {
         </div>
       )}
 
-      <SurfaceCard title="Order-wise & Member-wise Earnings">
+      <SurfaceCard title={tUi("Order-wise & Member-wise Earnings")}>
         {isLoading ? (
           <LoadingRows rows={5} />
         ) : !data || data.items.length === 0 ? (
-          <EmptyState title="No earnings recorded yet" description="Earnings are computed automatically when quality inspection accepts units." />
+          <EmptyState title={tUi("No earnings recorded yet")} description="Earnings are computed automatically when quality inspection accepts units." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="border-b border-[#DCE3DC] text-xs font-semibold text-[#526058]">
-                  <th className="py-2.5 pr-3">Member</th>
-                  <th className="py-2.5 px-3">Order</th>
-                  <th className="py-2.5 px-3 text-right">Assigned</th>
-                  <th className="py-2.5 px-3 text-right">Accepted</th>
-                  <th className="py-2.5 px-3 text-right">Rate</th>
-                  <th className="py-2.5 px-3 text-right">Total Earnings</th>
-                  <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 pl-3 text-right">Payout</th>
+                  <th className="py-2.5 pr-3">{tUi("Member")}</th>
+                  <th className="py-2.5 px-3">{tUi("Order")}</th>
+                  <th className="py-2.5 px-3 text-right">{tUi("Assigned")}</th>
+                  <th className="py-2.5 px-3 text-right">{tUi("Accepted")}</th>
+                  <th className="py-2.5 px-3 text-right">{tUi("Rate")}</th>
+                  <th className="py-2.5 px-3 text-right">{tUi("Total Earnings")}</th>
+                  <th className="py-2.5 px-3">{tUi("Status")}</th>
+                  <th className="py-2.5 pl-3 text-right">{tUi("Payout")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EEF2EE]">
@@ -142,7 +150,7 @@ export function EarningsPage() {
                           className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-white bg-[#0F5C52] rounded hover:bg-[#0B463E]"
                         >
                           <Wallet className="w-3.5 h-3.5" />
-                          <span>Generate Payout</span>
+                          <span>{tUi("Generate Payout")}</span>
                         </button>
                       ) : (
                         <span className="text-xs text-[#526058]">—</span>

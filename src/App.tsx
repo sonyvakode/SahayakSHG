@@ -36,6 +36,7 @@ import { ProductDetailsPage } from './pages/ProductDetailsPage';
 import { CustomerPortalPage } from './pages/CustomerPortalPage';
 import { LeaderRequestsPage } from './pages/LeaderRequestsPage';
 import { ManageProductsPage } from './pages/ManageProductsPage';
+import { useUiText } from './i18n/useUiText';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -53,11 +54,12 @@ function ProtectedRoute({
   children: React.ReactNode;
   allowedRoles?: Array<'leader' | 'member' | 'customer'>;
 }) {
+  const tUi = useUiText();
   const { user, loading } = useAuth();
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#FAF8F4] text-sm text-[#526058]">
-        Loading SahayakSHG...
+        {tUi('Loading SahayakSHG...')}
       </div>
     );
   }
@@ -79,11 +81,11 @@ function OptionalAppShell({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return (
-    <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <OfflineProvider>
-          <AuthProvider>
-            <LanguageProvider>
+    <QueryClientProvider client={queryClient}>
+      <OfflineProvider>
+        <AuthProvider>
+          <LanguageProvider>
+            <ErrorBoundary>
             <BrowserRouter>
             <Routes>
               <Route path="/" element={<HomePage />} />
@@ -130,10 +132,10 @@ export default function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
             </BrowserRouter>
+            </ErrorBoundary>
           </LanguageProvider>
         </AuthProvider>
-        </OfflineProvider>
-      </QueryClientProvider>
-    </ErrorBoundary>
+      </OfflineProvider>
+    </QueryClientProvider>
   );
 }

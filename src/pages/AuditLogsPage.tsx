@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { EmptyState, LoadingRows, PageHeader, SurfaceCard } from '../components/ui/CommonUI';
 import { apiRequest } from '../services/api';
 import { formatDateTime } from '../utils/format';
+import { useUiText } from '../i18n/useUiText';
 
 interface AuditItem {
   id: number;
@@ -16,6 +17,7 @@ interface AuditItem {
 }
 
 export function AuditLogsPage() {
+  const tUi = useUiText();
   const [entityType, setEntityType] = useState('all');
   const [actionSearch, setActionSearch] = useState('');
 
@@ -30,8 +32,8 @@ export function AuditLogsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Append-Only Audit Logs"
-        subtitle="Immutable record of logins, order changes, allocations, quality inspections, payouts, and reconciliations."
+        title={tUi("Append-Only Audit Logs")}
+        subtitle={tUi("Immutable record of logins, order changes, allocations, quality inspections, payouts, and reconciliations.")}
       />
 
       <SurfaceCard>
@@ -41,19 +43,19 @@ export function AuditLogsPage() {
             onChange={(e) => setEntityType(e.target.value)}
             className="min-h-[40px] px-3 py-1.5 text-sm bg-white border border-[#DCE3DC] rounded-md"
           >
-            <option value="all">All Entities</option>
-            <option value="user">User / Auth</option>
-            <option value="order">Order</option>
-            <option value="member">Member</option>
-            <option value="production_update">Production</option>
-            <option value="quality_inspection">Quality</option>
-            <option value="payout">Payout</option>
-            <option value="reconciliation">Reconciliation</option>
+            <option value="all">{tUi("All Entities")}</option>
+            <option value="user">{tUi("User / Auth")}</option>
+            <option value="order">{tUi("Order")}</option>
+            <option value="member">{tUi("Member")}</option>
+            <option value="production_update">{tUi("Production")}</option>
+            <option value="quality_inspection">{tUi("Quality")}</option>
+            <option value="payout">{tUi("Payout")}</option>
+            <option value="reconciliation">{tUi("Reconciliation")}</option>
           </select>
           <input
             value={actionSearch}
             onChange={(e) => setActionSearch(e.target.value)}
-            placeholder="Filter by action (e.g., payout_approved)..."
+            placeholder={tUi("Filter by action (e.g., payout_approved)...")}
             className="min-h-[40px] px-3 py-1.5 text-sm border border-[#DCE3DC] rounded-md flex-1 max-w-sm"
           />
         </div>
@@ -61,17 +63,17 @@ export function AuditLogsPage() {
         {isLoading ? (
           <LoadingRows rows={6} />
         ) : !logs || logs.length === 0 ? (
-          <EmptyState title="No audit log entries match your filter" description="Important system actions are recorded here automatically." />
+          <EmptyState title={tUi("No audit log entries match your filter")} description="Important system actions are recorded here automatically." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-[#DCE3DC] text-[#526058] font-semibold">
-                  <th className="py-2.5 pr-3">Timestamp</th>
-                  <th className="py-2.5 px-3">Actor</th>
-                  <th className="py-2.5 px-3">Action</th>
-                  <th className="py-2.5 px-3">Entity</th>
-                  <th className="py-2.5 pl-3">State Change</th>
+                  <th className="py-2.5 pr-3">{tUi("Timestamp")}</th>
+                  <th className="py-2.5 px-3">{tUi("Actor")}</th>
+                  <th className="py-2.5 px-3">{tUi("Action")}</th>
+                  <th className="py-2.5 px-3">{tUi("Entity")}</th>
+                  <th className="py-2.5 pl-3">{tUi("State Change")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EEF2EE]">

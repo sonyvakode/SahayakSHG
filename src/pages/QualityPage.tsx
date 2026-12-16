@@ -12,6 +12,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { apiRequest } from '../services/api';
 import type { AllocationItem } from '../types';
 import { formatDate, formatINR } from '../utils/format';
+import { useUiText } from '../i18n/useUiText';
 
 interface QualityRecord {
   id: number;
@@ -29,6 +30,7 @@ interface QualityRecord {
 }
 
 export function QualityPage() {
+  const tUi = useUiText();
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -91,7 +93,7 @@ export function QualityPage() {
     },
     onSuccess: (res) => {
       setErrorMsg(null);
-      setSuccessMsg(`Quality inspection saved. Member earnings recalculated to ${formatINR(res.updated_member_earnings)}.`);
+      setSuccessMsg((tUi("Quality inspection saved. Member earnings recalculated to ") + (formatINR(res.updated_member_earnings)) + tUi(".")));
       setRejectionReason('');
       setNotes('');
       setSubmittedQty(0);
@@ -110,8 +112,8 @@ export function QualityPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Quality Inspection"
-        subtitle="Inspect submitted batches, record accepted vs. rejected units, and update member earnings deterministically."
+        title={tUi("Quality Inspection")}
+        subtitle={tUi("Inspect submitted batches, record accepted vs. rejected units, and update member earnings deterministically.")}
       />
 
       {errorMsg && <AlertBanner tone="error" message={errorMsg} />}
@@ -119,13 +121,13 @@ export function QualityPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {user?.role === 'leader' && (
-          <SurfaceCard title="Inspect Production Batch" subtitle="Accepted + rejected must not exceed submitted quantity">
+          <SurfaceCard title={tUi("Inspect Production Batch")} subtitle={tUi("Accepted + rejected must not exceed submitted quantity")}>
             {uninspectedAllocs.length === 0 ? (
-              <p className="text-sm text-[#526058]">All submitted production units have been inspected.</p>
+              <p className="text-sm text-[#526058]">{tUi("All submitted production units have been inspected.")}</p>
             ) : (
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-medium mb-1">Batch Pending Inspection</label>
+                  <label className="block text-xs font-medium mb-1">{tUi("Batch Pending Inspection")}</label>
                   <select
                     value={activeAlloc?.id || ''}
                     onChange={(e) => handleSelectAlloc(e.target.value)}
@@ -135,7 +137,7 @@ export function QualityPage() {
                       const avail = a.completed_quantity - (a.accepted_quantity + a.rejected_quantity);
                       return (
                         <option key={a.id} value={a.id}>
-                          {a.order_code} · {a.member_name} ({avail} {a.unit} uninspected)
+                          {a.order_code} · {a.member_name} ({avail} {a.unit} {tUi("uninspected)")}
                         </option>
                       );
                     })}
@@ -144,7 +146,7 @@ export function QualityPage() {
 
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="block text-xs font-medium mb-1">Submitted</label>
+                    <label className="block text-xs font-medium mb-1">{tUi("Submitted")}</label>
                     <input
                       type="number"
                       min={1}
@@ -155,7 +157,7 @@ export function QualityPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium mb-1">Accepted</label>
+                    <label className="block text-xs font-medium mb-1">{tUi("Accepted")}</label>
                     <input
                       type="number"
                       min={0}
@@ -166,7 +168,7 @@ export function QualityPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium mb-1">Rejected</label>
+                    <label className="block text-xs font-medium mb-1">{tUi("Rejected")}</label>
                     <input
                       type="number"
                       min={0}
@@ -183,17 +185,17 @@ export function QualityPage() {
                 )}
 
                 <div>
-                  <label className="block text-xs font-medium mb-1">Rejection Reason (if any)</label>
+                  <label className="block text-xs font-medium mb-1">{tUi("Rejection Reason (if any)")}</label>
                   <input
                     value={rejectionReason}
                     onChange={(e) => setRejectionReason(e.target.value)}
-                    placeholder="e.g., Loose seam, uneven printing"
+                    placeholder={tUi("e.g., Loose seam, uneven printing")}
                     className="w-full min-h-[40px] px-3 py-1.5 text-sm border border-[#DCE3DC] rounded-md"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium mb-1">Inspector Notes</label>
+                  <label className="block text-xs font-medium mb-1">{tUi("Inspector Notes")}</label>
                   <textarea
                     rows={2}
                     value={notes}
@@ -209,29 +211,29 @@ export function QualityPage() {
                   className="w-full min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] disabled:opacity-50 rounded-md flex items-center justify-center gap-2"
                 >
                   <ShieldCheck className="w-4 h-4" />
-                  <span>{inspectMutation.isPending ? 'Recording...' : 'Submit Quality Result'}</span>
+                  <span>{inspectMutation.isPending ? tUi("Recording...") : tUi("Submit Quality Result")}</span>
                 </button>
               </div>
             )}
           </SurfaceCard>
         )}
 
-        <SurfaceCard className={user?.role === 'leader' ? 'lg:col-span-2' : 'lg:col-span-3'} title="Quality Inspection History">
+        <SurfaceCard className={user?.role === 'leader' ? 'lg:col-span-2' : 'lg:col-span-3'} title={tUi("Quality Inspection History")}>
           {isLoading ? (
             <LoadingRows rows={5} />
           ) : !inspections || inspections.length === 0 ? (
-            <EmptyState title="No quality inspections yet" description="Inspection outcomes will appear here once batches are checked." />
+            <EmptyState title={tUi("No quality inspections yet")} description="Inspection outcomes will appear here once batches are checked." />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-[#DCE3DC] text-xs font-semibold text-[#526058]">
-                    <th className="py-2 pr-3">Date</th>
-                    <th className="py-2 px-3">Order &amp; Member</th>
-                    <th className="py-2 px-3 text-right">Submitted</th>
-                    <th className="py-2 px-3 text-right">Accepted</th>
-                    <th className="py-2 px-3 text-right">Rejected</th>
-                    <th className="py-2 pl-3">Reason / Notes</th>
+                    <th className="py-2 pr-3">{tUi("Date")}</th>
+                    <th className="py-2 px-3">{tUi("Order & Member")}</th>
+                    <th className="py-2 px-3 text-right">{tUi("Submitted")}</th>
+                    <th className="py-2 px-3 text-right">{tUi("Accepted")}</th>
+                    <th className="py-2 px-3 text-right">{tUi("Rejected")}</th>
+                    <th className="py-2 pl-3">{tUi("Reason / Notes")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EEF2EE]">

@@ -20,6 +20,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { apiRequest } from '../services/api';
 import type { LanguageCode } from '../types';
 import { SPEECH_LOCALES } from '../utils/i18n';
+import { useUiText } from '../i18n/useUiText';
 
 interface SpeechRecognitionInstance {
   lang: string;
@@ -61,6 +62,7 @@ const VOICE_LANG_OPTIONS: Array<{ code: LanguageCode; label: string }> = [
 ];
 
 export function VoiceOrderPage() {
+  const tUi = useUiText();
   const { user } = useAuth();
   const { language, t } = useLanguage();
   const navigate = useNavigate();
@@ -105,7 +107,7 @@ export function VoiceOrderPage() {
 
   const extractOrderText = async (textToParse: string) => {
     if (textToParse.trim().length < 5) {
-      setErrorMsg('Please speak or enter a short order request first.');
+      setErrorMsg(tUi("Please speak or enter a short order request first."));
       return;
     }
     setErrorMsg(null);
@@ -155,7 +157,7 @@ export function VoiceOrderPage() {
       setMicPermission('granted');
     } catch {
       setMicPermission('denied');
-      setErrorMsg('Microphone permission denied. Allow mic access or type your order note below.');
+      setErrorMsg(tUi("Microphone permission denied. Allow mic access or type your order note below."));
       return;
     }
 
@@ -176,9 +178,9 @@ export function VoiceOrderPage() {
       setRecordingState('idle');
       if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
         setMicPermission('denied');
-        setErrorMsg('Microphone access was blocked. Type your order note below instead.');
+        setErrorMsg(tUi("Microphone access was blocked. Type your order note below instead."));
       } else {
-        setErrorMsg(`Voice capture stopped (${ev.error}). You can edit the note below and tap Extract Order.`);
+        setErrorMsg((tUi("Voice capture stopped (") + (ev.error) + tUi("). You can edit the note below and tap Extract Order.")));
       }
     };
 
@@ -254,16 +256,16 @@ export function VoiceOrderPage() {
           type="button"
           onClick={() => navigate(-1)}
           className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#18221D] rounded-lg hover:bg-[#E8F3F1]"
-          aria-label="Back"
+          aria-label={tUi("Back")}
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <h1 className="text-base font-bold text-[#18221D]">Voice Order Intake</h1>
+        <h1 className="text-base font-bold text-[#18221D]">{tUi("Voice Order Intake")}</h1>
         <button
           type="button"
           onClick={() => navigate('/dashboard')}
           className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#526058] rounded-lg hover:bg-[#E8F3F1]"
-          aria-label="Close to workspace"
+          aria-label={tUi("Close to workspace")}
         >
           <X className="w-5 h-5" />
         </button>
@@ -271,8 +273,8 @@ export function VoiceOrderPage() {
 
       {/* Welcome Prompt */}
       <div>
-        <div className="text-2xl font-bold text-[#18221D]">Welcome,</div>
-        <div className="text-base text-[#526058]">Tell me what you need</div>
+        <div className="text-2xl font-bold text-[#18221D]">{tUi("Welcome,")}</div>
+        <div className="text-base text-[#526058]">{tUi("Tell me what you need")}</div>
       </div>
 
       {/* Group / Mic Tag Pill */}
@@ -302,7 +304,7 @@ export function VoiceOrderPage() {
                 onClick={startListening}
                 disabled={micPermission === 'unsupported' || recordingState === 'processing'}
                 className="w-20 h-20 rounded-full bg-[#0F5C52] hover:bg-[#0B463E] disabled:opacity-50 text-white flex items-center justify-center shadow-md transition-transform active:scale-95"
-                aria-label="Tap microphone to speak"
+                aria-label={tUi("Tap microphone to speak")}
               >
                 <Mic className="w-8 h-8" />
               </button>
@@ -311,7 +313,7 @@ export function VoiceOrderPage() {
                 type="button"
                 onClick={stopListening}
                 className="w-20 h-20 rounded-full bg-[#B91C1C] hover:bg-[#991B1B] text-white flex items-center justify-center shadow-md animate-pulse"
-                aria-label="Stop listening"
+                aria-label={tUi("Stop listening")}
               >
                 <MicOff className="w-8 h-8" />
               </button>
@@ -321,20 +323,20 @@ export function VoiceOrderPage() {
 
         <div className="px-5 py-1.5 rounded-full bg-white border border-[#E2E6E2] text-xs font-semibold text-[#18221D] shadow-2xs">
           {recordingState === 'listening'
-            ? 'Listening...'
+            ? tUi("Listening...")
             : recordingState === 'processing'
-            ? 'Understanding order...'
+            ? tUi("Understanding order...")
             : extracted
-            ? 'Order Ready'
-            : 'Tap Mic to Speak'}
+            ? tUi("Order Ready")
+            : tUi("Tap Mic to Speak")}
         </div>
-        <p className="text-xs text-[#526058]">Speak now or tap the mic to order</p>
+        <p className="text-xs text-[#526058]">{tUi("Speak now or tap the mic to order")}</p>
       </div>
 
       {/* Live Transcription Card matching Screen 1 */}
       <div className="bg-white border border-[#E2E6E2] rounded-2xl p-4 space-y-2.5 shadow-xs">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-[#18221D]">Live Transcription</span>
+          <span className="text-xs font-bold text-[#18221D]">{tUi("Live Transcription")}</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -345,7 +347,7 @@ export function VoiceOrderPage() {
               }}
               className="text-xs font-semibold text-[#0F5C52] hover:underline"
             >
-              Example Voice Note
+              {tUi("Example Voice Note")}
             </button>
             {transcript.trim().length >= 5 && (
               <Check className="w-4 h-4 text-[#15803D]" />
@@ -356,7 +358,7 @@ export function VoiceOrderPage() {
           rows={2}
           value={transcript}
           onChange={(e) => setTranscript(e.target.value)}
-          placeholder="We need 500 cotton bags, delivery in 20 days..."
+          placeholder={tUi("We need 500 cotton bags, delivery in 20 days...")}
           className="w-full px-3 py-2 text-sm text-[#18221D] bg-[#FAF8F4] border border-[#E2E6E2] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
         />
         <div className="flex items-center justify-between gap-2">
@@ -366,7 +368,7 @@ export function VoiceOrderPage() {
             className="text-xs font-medium text-[#526058] hover:text-[#18221D] inline-flex items-center gap-1"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Clear</span>
+            <span>{tUi("Clear")}</span>
           </button>
           <button
             type="button"
@@ -377,12 +379,12 @@ export function VoiceOrderPage() {
             {recordingState === 'processing' ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Reading...</span>
+                <span>{tUi("Reading...")}</span>
               </>
             ) : (
               <>
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Extract Details</span>
+                <span>{tUi("Extract Details")}</span>
               </>
             )}
           </button>
@@ -397,7 +399,7 @@ export function VoiceOrderPage() {
               <div className="flex items-center justify-between text-sm">
                 <span className="flex items-center gap-2 text-[#526058]">
                   <Package className="w-4 h-4 text-[#0F5C52]" />
-                  <span>Item</span>
+                  <span>{tUi("Item")}</span>
                 </span>
                 <span className="font-bold text-[#18221D]">
                   {quantity} {productName}
@@ -406,19 +408,19 @@ export function VoiceOrderPage() {
               <div className="flex items-center justify-between text-sm">
                 <span className="flex items-center gap-2 text-[#526058]">
                   <Calendar className="w-4 h-4 text-[#0F5C52]" />
-                  <span>Delivery By</span>
+                  <span>{tUi("Delivery By")}</span>
                 </span>
                 <span className="font-bold font-mono-num text-[#18221D]">{deadline}</span>
               </div>
               <div className="pt-2 border-t border-[#EFF2EF] flex items-center justify-between text-xs text-[#526058]">
-                <span>Buyer: {buyerName}</span>
+                <span>{tUi("Buyer:")} {buyerName}</span>
                 <button
                   type="button"
                   onClick={() => setIsEditingDetails(true)}
                   className="text-[#0F5C52] font-semibold inline-flex items-center gap-1"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
-                  <span>Edit Details</span>
+                  <span>{tUi("Edit Details")}</span>
                 </button>
               </div>
               {((extracted.required_skills && extracted.required_skills.length > 0) ||
@@ -426,19 +428,19 @@ export function VoiceOrderPage() {
                 <div className="p-2.5 rounded-xl bg-[#FAF8F4] border border-[#E2E6E2] text-xs space-y-1">
                   {extracted.required_skills && extracted.required_skills.length > 0 && (
                     <div className="text-[#18221D]">
-                      <span className="text-[#526058]">Suggested Skills: </span>
+                      <span className="text-[#526058]">{tUi("Suggested Skills:")} </span>
                       <span className="font-semibold">{extracted.required_skills.join(', ')}</span>
                     </div>
                   )}
                   {extracted.quality_requirements && (
-                    <div className="text-[#526058]">Quality: {extracted.quality_requirements}</div>
+                    <div className="text-[#526058]">{tUi("Quality:")} {extracted.quality_requirements}</div>
                   )}
                 </div>
               )}
               {extracted.follow_up_prompts && extracted.follow_up_prompts.length > 0 && (
                 <div className="p-2.5 rounded-xl bg-[#FFF7ED] border border-[#FED7AA] text-xs text-[#9A3412] flex items-start justify-between gap-2">
                   <div className="space-y-0.5">
-                    <div className="font-semibold">Missing details noticed</div>
+                    <div className="font-semibold">{tUi("Missing details noticed")}</div>
                     <div>{extracted.follow_up_prompts[0]}</div>
                   </div>
                   <button
@@ -446,7 +448,7 @@ export function VoiceOrderPage() {
                     onClick={() => setIsEditingDetails(true)}
                     className="shrink-0 font-semibold text-[#0F5C52] underline"
                   >
-                    Fill details
+                    {tUi("Fill details")}
                   </button>
                 </div>
               )}
@@ -455,7 +457,7 @@ export function VoiceOrderPage() {
             <div className="space-y-2.5 text-xs">
               <div className="grid grid-cols-2 gap-2">
                 <label className="space-y-1">
-                  <span className="text-[#526058]">Product</span>
+                  <span className="text-[#526058]">{tUi("Product")}</span>
                   <input
                     value={productName}
                     onChange={(e) => setProductName(e.target.value)}
@@ -463,7 +465,7 @@ export function VoiceOrderPage() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[#526058]">Buyer</span>
+                  <span className="text-[#526058]">{tUi("Buyer")}</span>
                   <input
                     value={buyerName}
                     onChange={(e) => setBuyerName(e.target.value)}
@@ -473,7 +475,7 @@ export function VoiceOrderPage() {
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <label className="space-y-1">
-                  <span className="text-[#526058]">Quantity</span>
+                  <span className="text-[#526058]">{tUi("Quantity")}</span>
                   <input
                     type="number"
                     value={quantity}
@@ -482,7 +484,7 @@ export function VoiceOrderPage() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[#526058]">Unit</span>
+                  <span className="text-[#526058]">{tUi("Unit")}</span>
                   <input
                     value={unit}
                     onChange={(e) => setUnit(e.target.value)}
@@ -490,7 +492,7 @@ export function VoiceOrderPage() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[#526058]">Deadline</span>
+                  <span className="text-[#526058]">{tUi("Deadline")}</span>
                   <input
                     type="date"
                     value={deadline}
@@ -501,7 +503,7 @@ export function VoiceOrderPage() {
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <label className="space-y-1">
-                  <span className="text-[#526058]">Material ₹</span>
+                  <span className="text-[#526058]">{tUi("Material ₹")}</span>
                   <input
                     type="number"
                     value={materialCost}
@@ -510,7 +512,7 @@ export function VoiceOrderPage() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[#526058]">Labour ₹</span>
+                  <span className="text-[#526058]">{tUi("Labour ₹")}</span>
                   <input
                     type="number"
                     value={labourCost}
@@ -519,7 +521,7 @@ export function VoiceOrderPage() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[#526058]">Member Rate ₹</span>
+                  <span className="text-[#526058]">{tUi("Member Rate ₹")}</span>
                   <input
                     type="number"
                     value={payoutRate}
@@ -534,7 +536,7 @@ export function VoiceOrderPage() {
                   onClick={() => setIsEditingDetails(false)}
                   className="text-xs font-semibold text-[#0F5C52]"
                 >
-                  Done Editing
+                  {tUi("Done Editing")}
                 </button>
               </div>
             </div>
@@ -555,7 +557,7 @@ export function VoiceOrderPage() {
                 : 'bg-[#EFECE4] text-[#18221D] hover:bg-[#E5E1D6]'
             }`}
           >
-            {opt.label}
+            {tUi(opt.label)}
           </button>
         ))}
       </div>
@@ -567,7 +569,7 @@ export function VoiceOrderPage() {
         onClick={handleConfirmOrder}
         className="w-full min-h-[50px] px-5 py-3 text-base font-bold text-white bg-[#0F5C52] hover:bg-[#0B463E] disabled:opacity-45 rounded-xl shadow-sm"
       >
-        {saving ? 'Confirming Order...' : 'Confirm Order'}
+        {saving ? tUi("Confirming Order...") : tUi("Confirm Order")}
       </button>
     </div>
   );

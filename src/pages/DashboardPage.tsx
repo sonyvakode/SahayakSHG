@@ -23,6 +23,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { apiRequest } from '../services/api';
 import type { OrderItem } from '../types';
 import { formatDate, formatINR } from '../utils/format';
+import { useUiText } from '../i18n/useUiText';
 
 interface DashboardData {
   metrics: {
@@ -63,6 +64,7 @@ interface DashboardData {
 }
 
 export function DashboardPage() {
+  const tUi = useUiText();
   const { user } = useAuth();
   const { data, isLoading, error } = useQuery({
     queryKey: ['dashboard-summary'],
@@ -72,7 +74,7 @@ export function DashboardPage() {
   if (isLoading) {
     return (
       <div className="max-w-4xl mx-auto space-y-4">
-        <div className="text-xl font-bold text-[#18221D]">Loading SHG Workspace...</div>
+        <div className="text-xl font-bold text-[#18221D]">{tUi("Loading SHG Workspace...")}</div>
         <LoadingRows rows={5} />
       </div>
     );
@@ -82,7 +84,7 @@ export function DashboardPage() {
     return (
       <AlertBanner
         tone="error"
-        title="Unable to load workspace"
+        title={tUi("Unable to load workspace")}
         message={error instanceof Error ? error.message : 'Unexpected error'}
       />
     );
@@ -96,18 +98,18 @@ export function DashboardPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-[#18221D]">{user?.group_name || 'SHG Workspace'}</h1>
-            <p className="text-sm text-[#526058]">Start by recording an order or adding your group members.</p>
+            <p className="text-sm text-[#526058]">{tUi("Start by recording an order or adding your group members.")}</p>
           </div>
           <Link
             to="/orders/voice"
             className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-xl"
           >
             <Mic className="w-4 h-4" />
-            <span>Voice Order Intake</span>
+            <span>{tUi("Voice Order Intake")}</span>
           </Link>
         </div>
         <EmptyState
-          title="No orders or members yet"
+          title={tUi("No orders or members yet")}
           description="Add SHG members and create your first order using voice or manual entry."
           action={
             <div className="flex flex-wrap gap-3 justify-center">
@@ -115,13 +117,13 @@ export function DashboardPage() {
                 to="/members"
                 className="px-4 py-2.5 text-sm font-semibold bg-[#0F5C52] text-white rounded-xl hover:bg-[#0B463E]"
               >
-                Add Members
+                {tUi("Add Members")}
               </Link>
               <Link
                 to="/orders/new"
                 className="px-4 py-2.5 text-sm font-semibold bg-white text-[#0F5C52] border border-[#0F5C52] rounded-xl"
               >
-                Create First Order
+                {tUi("Create First Order")}
               </Link>
             </div>
           }
@@ -186,7 +188,7 @@ export function DashboardPage() {
             {user?.group_name || 'SahayakSHG Workspace'}
           </h1>
           <p className="text-sm text-[#526058] mt-0.5">
-            Leader: <strong className="text-[#18221D]">{user?.full_name}</strong> · {m.total_active_orders} active orders · {m.active_members} members ready
+            {tUi("Leader:")} <strong className="text-[#18221D]">{user?.full_name}</strong> · {m.total_active_orders} {tUi("active orders ·")} {m.active_members} {tUi("members ready")}
           </p>
         </div>
 
@@ -196,21 +198,21 @@ export function DashboardPage() {
             className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-xl shadow-xs"
           >
             <Mic className="w-4 h-4" />
-            <span>Voice Order</span>
+            <span>{tUi("Voice Order")}</span>
           </Link>
           <Link
             to="/orders/new"
             className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 text-sm font-semibold text-[#0F5C52] bg-white border border-[#0F5C52] hover:bg-[#E8F3F1] rounded-xl"
           >
             <PackagePlus className="w-4 h-4" />
-            <span>New Order</span>
+            <span>{tUi("New Order")}</span>
           </Link>
         </div>
       </div>
 
       {/* 5-Screen Guided Workflow */}
       <div className="space-y-2.5">
-        <div className="text-xs font-bold uppercase tracking-wider text-[#526058]">Order-to-Payout Workflow</div>
+        <div className="text-xs font-bold uppercase tracking-wider text-[#526058]">{tUi("Order-to-Payout Workflow")}</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {workflowSteps.map((item) => {
             const Icon = item.icon;
@@ -225,12 +227,12 @@ export function DashboardPage() {
                     <Icon className="w-5 h-5" />
                   </span>
                   <span className="text-xs font-bold font-mono-num text-[#526058] hidden sm:inline">
-                    Step {item.step}
+                    {tUi("Step")} {item.step}
                   </span>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-bold text-[#18221D] truncate">{item.title}</div>
-                  <div className="text-xs text-[#526058] mt-0.5 line-clamp-2">{item.subtitle}</div>
+                  <div className="text-sm font-bold text-[#18221D] truncate">{tUi(item.title)}</div>
+                  <div className="text-xs text-[#526058] mt-0.5 line-clamp-2">{tUi(item.subtitle)}</div>
                 </div>
                 <ArrowRight className="w-4 h-4 text-[#0F5C52] sm:hidden shrink-0" />
               </Link>
@@ -257,7 +259,7 @@ export function DashboardPage() {
                   <div className="text-xs text-[#9A3412]/90 truncate">{alert.message}</div>
                 </div>
               </div>
-              <span className="text-xs font-bold text-[#9A3412] shrink-0">View →</span>
+              <span className="text-xs font-bold text-[#9A3412] shrink-0">{tUi("View →")}</span>
             </Link>
           ))}
         </div>
@@ -266,9 +268,9 @@ export function DashboardPage() {
       {/* Active Orders Cards */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-[#18221D]">Active Orders</h2>
+          <h2 className="text-lg font-bold text-[#18221D]">{tUi("Active Orders")}</h2>
           <Link to="/orders" className="text-xs font-semibold text-[#0F5C52] hover:underline">
-            View All Orders
+            {tUi("View All Orders")}
           </Link>
         </div>
 
@@ -281,7 +283,7 @@ export function DashboardPage() {
                   <div>
                     <div className="text-xs font-bold font-mono-num text-[#0F5C52]">{o.order_code}</div>
                     <div className="text-base font-bold text-[#18221D]">{o.product_name}</div>
-                    <div className="text-xs text-[#526058]">{o.buyer_name} · Due {formatDate(o.delivery_deadline)}</div>
+                    <div className="text-xs text-[#526058]">{o.buyer_name} {tUi("· Due")} {formatDate(o.delivery_deadline)}</div>
                   </div>
                   <StatusLabel status={o.status} />
                 </div>
@@ -289,7 +291,7 @@ export function DashboardPage() {
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-xs">
                     <span className="text-[#526058]">
-                      Completed <strong className="font-mono-num text-[#18221D]">{o.completed_quantity} / {o.quantity}</strong> {o.unit}
+                      {tUi("Completed")} <strong className="font-mono-num text-[#18221D]">{o.completed_quantity} / {o.quantity}</strong> {o.unit}
                     </span>
                     <span className="font-bold font-mono-num text-[#0F5C52]">{pct}%</span>
                   </div>
@@ -303,19 +305,19 @@ export function DashboardPage() {
                     to={`/allocations?orderId=${o.id}`}
                     className="min-h-[36px] px-2 py-1.5 text-xs font-semibold text-center text-[#0F5C52] bg-[#E8F3F1] rounded-lg flex items-center justify-center"
                   >
-                    Allocate
+                    {tUi("Allocate")}
                   </Link>
                   <Link
                     to={`/orders/${o.id}`}
                     className="min-h-[36px] px-2 py-1.5 text-xs font-semibold text-center text-[#18221D] bg-[#FAF8F4] border border-[#E2E6E2] rounded-lg flex items-center justify-center"
                   >
-                    Progress
+                    {tUi("Progress")}
                   </Link>
                   <Link
                     to={`/payouts?orderId=${o.id}`}
                     className="min-h-[36px] px-2 py-1.5 text-xs font-semibold text-center text-[#3B2F63] bg-[#F3F0FF] rounded-lg flex items-center justify-center"
                   >
-                    Payouts
+                    {tUi("Payouts")}
                   </Link>
                 </div>
               </div>
@@ -329,10 +331,10 @@ export function DashboardPage() {
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-[#18221D] flex items-center gap-2">
             <Users className="w-5 h-5 text-[#0F5C52]" />
-            <span>SHG Members ({data.member_workload.length})</span>
+            <span>{tUi("SHG Members (")}{data.member_workload.length})</span>
           </h2>
           <Link to="/members" className="text-xs font-semibold text-[#0F5C52] hover:underline">
-            Manage Members
+            {tUi("Manage Members")}
           </Link>
         </div>
 
@@ -350,7 +352,7 @@ export function DashboardPage() {
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-bold text-[#18221D] truncate">{mw.full_name}</div>
                     <div className="text-xs text-[#526058] font-mono-num">
-                      {mw.assigned_units} / {mw.available_capacity} assigned
+                      {mw.assigned_units} / {mw.available_capacity} {tUi("assigned")}
                     </div>
                     <div className="mt-1.5 h-1.5 bg-[#E8ECE8] rounded-full overflow-hidden">
                       <div className="h-full bg-[#0F5C52] rounded-full" style={{ width: `${pct}%` }} />
@@ -358,7 +360,7 @@ export function DashboardPage() {
                   </div>
                 </div>
                 <span className="text-xs font-semibold text-[#15803D] shrink-0">
-                  {mw.accepted_units} ok
+                  {mw.accepted_units} {tUi("ok")}
                 </span>
               </Link>
             );

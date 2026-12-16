@@ -23,6 +23,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { apiRequest } from '../services/api';
 import type { LanguageCode } from '../types';
 import { formatDate, formatINR } from '../utils/format';
+import { useUiText } from '../i18n/useUiText';
 
 interface MyEarningsSummary {
   member: {
@@ -81,6 +82,7 @@ const AUDIO_LANG_OPTIONS: Array<{ code: LanguageCode; label: string }> = [
 ];
 
 export function MemberEarningsPage({ initialTab = 'audio' }: { initialTab?: 'audio' | 'earnings' }) {
+  const tUi = useUiText();
   const navigate = useNavigate();
   const { language, setLanguage, speakText, pauseSpeaking, resumeSpeaking, stopSpeaking, isSpeaking, isPaused, t } =
     useLanguage();
@@ -130,18 +132,18 @@ export function MemberEarningsPage({ initialTab = 'audio' }: { initialTab?: 'aud
           type="button"
           onClick={() => navigate(-1)}
           className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#18221D] rounded-lg hover:bg-[#E8F3F1]"
-          aria-label="Back"
+          aria-label={tUi("Back")}
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
         <h1 className="text-base font-bold text-[#18221D]">
-          {initialTab === 'earnings' ? 'My Earnings' : 'Member Audio Playback'}
+          {initialTab === 'earnings' ? tUi("My Earnings") : tUi("Member Audio Playback")}
         </h1>
         <button
           type="button"
           onClick={() => navigate('/dashboard')}
           className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#526058] rounded-lg hover:bg-[#E8F3F1]"
-          aria-label="Close"
+          aria-label={tUi("Close")}
         >
           <X className="w-5 h-5" />
         </button>
@@ -160,7 +162,7 @@ export function MemberEarningsPage({ initialTab = 'audio' }: { initialTab?: 'aud
                 stopSpeaking();
                 setSelectedMemberId(e.target.value);
               }}
-              aria-label="Select SHG Member"
+              aria-label={tUi("Select SHG Member")}
               className="w-full min-h-[40px] px-3 py-1.5 text-sm bg-white border border-[#E2E6E2] rounded-xl font-medium"
             >
               {data.group_members.map((gm) => (
@@ -177,11 +179,11 @@ export function MemberEarningsPage({ initialTab = 'audio' }: { initialTab?: 'aud
               <MemberAvatar name={data.member.full_name} size="md" />
               <div className="min-w-0">
                 <div className="text-base font-bold text-[#18221D] truncate">{data.member.full_name}</div>
-                <div className="text-xs text-[#526058]">SHG Member</div>
+                <div className="text-xs text-[#526058]">{tUi("SHG Member")}</div>
               </div>
             </div>
             <div className="text-right shrink-0">
-              <div className="text-xs text-[#526058]">Earnings</div>
+              <div className="text-xs text-[#526058]">{tUi("Earnings")}</div>
               <div className="text-lg font-bold font-mono-num text-[#18221D]">
                 {formatINR(data.totals.total_earnings)}
               </div>
@@ -190,14 +192,14 @@ export function MemberEarningsPage({ initialTab = 'audio' }: { initialTab?: 'aud
 
           {/* Centered Earnings Summary Audio Button matching Screen 5 */}
           <div className="space-y-4">
-            <h2 className="text-sm font-bold text-[#18221D]">Earnings Summary</h2>
+            <h2 className="text-sm font-bold text-[#18221D]">{tUi("Earnings Summary")}</h2>
 
             <div className="flex flex-col items-center justify-center py-2 text-center space-y-3">
               <button
                 type="button"
                 onClick={isSpeaking && !isPaused ? pauseSpeaking : handlePlayOrResume}
                 className="w-24 h-24 rounded-full bg-[#0F5C52] hover:bg-[#0B463E] text-white flex items-center justify-center shadow-md transition-transform active:scale-95"
-                aria-label={isSpeaking && !isPaused ? 'Pause audio' : 'Play earnings summary'}
+                aria-label={isSpeaking && !isPaused ? tUi("Pause audio") : tUi("Play earnings summary")}
               >
                 {isSpeaking && !isPaused ? (
                   <Pause className="w-10 h-10" />
@@ -212,7 +214,7 @@ export function MemberEarningsPage({ initialTab = 'audio' }: { initialTab?: 'aud
                 className="inline-flex flex-col items-center gap-1 text-xs font-semibold text-[#18221D] hover:text-[#0F5C52]"
               >
                 <RotateCcw className="w-5 h-5 text-[#526058]" />
-                <span>{isSpeaking && !isPaused ? 'Playing Summary...' : 'Play Earnings Summary'}</span>
+                <span>{isSpeaking && !isPaused ? tUi("Playing Summary...") : tUi("Play Earnings Summary")}</span>
               </button>
             </div>
 
@@ -232,7 +234,7 @@ export function MemberEarningsPage({ initialTab = 'audio' }: { initialTab?: 'aud
                       : 'bg-[#EFECE4] text-[#18221D] hover:bg-[#E5E1D6]'
                   }`}
                 >
-                  {opt.label}
+                  {tUi(opt.label)}
                 </button>
               ))}
             </div>
@@ -245,7 +247,7 @@ export function MemberEarningsPage({ initialTab = 'audio' }: { initialTab?: 'aud
             <div className="px-4 py-3.5 flex items-center justify-between text-sm">
               <span className="flex items-center gap-2.5 text-[#526058]">
                 <CheckSquare className="w-4 h-4 text-[#0F5C52]" />
-                <span>Accepted Pieces</span>
+                <span>{tUi("Accepted Pieces")}</span>
               </span>
               <span className="font-bold font-mono-num text-[#18221D]">
                 {primaryEarning ? primaryEarning.accepted_units : data.totals.total_accepted_units}
@@ -255,7 +257,7 @@ export function MemberEarningsPage({ initialTab = 'audio' }: { initialTab?: 'aud
             <div className="px-4 py-3.5 flex items-center justify-between text-sm">
               <span className="flex items-center gap-2.5 text-[#526058]">
                 <IndianRupee className="w-4 h-4 text-[#0F5C52]" />
-                <span>Rate per Piece</span>
+                <span>{tUi("Rate per Piece")}</span>
               </span>
               <span className="font-bold font-mono-num text-[#18221D]">
                 {primaryEarning ? formatINR(primaryEarning.rate_per_unit) : '—'}
@@ -265,7 +267,7 @@ export function MemberEarningsPage({ initialTab = 'audio' }: { initialTab?: 'aud
             <div className="px-4 py-3.5 flex items-center justify-between text-sm">
               <span className="flex items-center gap-2.5 font-semibold text-[#18221D]">
                 <Info className="w-4 h-4 text-[#0F5C52]" />
-                <span>Total Amount</span>
+                <span>{tUi("Total Amount")}</span>
               </span>
               <div className="flex items-center gap-2">
                 {primaryEarning && <StatusLabel status={primaryEarning.payment_status} />}
@@ -283,7 +285,7 @@ export function MemberEarningsPage({ initialTab = 'audio' }: { initialTab?: 'aud
               onClick={() => setShowDetails((prev) => !prev)}
               className="w-full px-4 py-3 flex items-center justify-between text-xs font-bold text-[#526058]"
             >
-              <span>Spoken Summary Text &amp; Payment History</span>
+              <span>{tUi("Spoken Summary Text & Payment History")}</span>
               {showDetails ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
             </button>
 
@@ -295,7 +297,7 @@ export function MemberEarningsPage({ initialTab = 'audio' }: { initialTab?: 'aud
 
                 {data.payouts.length > 0 && (
                   <div className="space-y-2">
-                    <div className="font-semibold text-[#526058]">Payments</div>
+                    <div className="font-semibold text-[#526058]">{tUi("Payments")}</div>
                     {data.payouts.map((p) => (
                       <div key={p.id} className="p-2.5 bg-[#FAF8F4] border border-[#E2E6E2] rounded-lg flex items-center justify-between">
                         <div>

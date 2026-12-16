@@ -5,6 +5,7 @@ import { AlertBanner, LoadingRows, PageHeader, StatMetric, StatusLabel, SurfaceC
 import { apiRequest } from '../services/api';
 import type { MemberItem } from '../types';
 import { formatDate, formatINR } from '../utils/format';
+import { useUiText } from '../i18n/useUiText';
 
 interface MemberDetailResponse extends MemberItem {
   assigned_orders: Array<{
@@ -40,6 +41,7 @@ interface MemberDetailResponse extends MemberItem {
 }
 
 export function MemberDetailsPage() {
+  const tUi = useUiText();
   const { id } = useParams();
   const { data, isLoading, error } = useQuery({
     queryKey: ['member', id],
@@ -55,7 +57,7 @@ export function MemberDetailsPage() {
     <div className="space-y-6">
       <PageHeader
         title={`${data.full_name} (${data.member_code})`}
-        subtitle={`Phone: ${data.phone} · Skills: ${data.skills.join(', ') || 'None'} · Joined ${formatDate(data.joined_date)}`}
+        subtitle={(tUi("Phone: ") + (data.phone) + tUi(" · Skills: ") + (data.skills.join(', ') || 'None') + tUi(" · Joined ") + (formatDate(data.joined_date)))}
         actions={<StatusLabel status={data.active_status ? 'approved' : 'cancelled'} />}
       />
 
@@ -67,18 +69,18 @@ export function MemberDetailsPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <SurfaceCard title="Assigned Orders">
+        <SurfaceCard title={tUi("Assigned Orders")}>
           {data.assigned_orders.length === 0 ? (
-            <p className="text-sm text-[#526058]">No orders assigned yet.</p>
+            <p className="text-sm text-[#526058]">{tUi("No orders assigned yet.")}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-[#DCE3DC] text-xs text-[#526058]">
-                    <th className="py-2 pr-2">Order</th>
-                    <th className="py-2 px-2 text-right">Assigned</th>
-                    <th className="py-2 px-2 text-right">Accepted</th>
-                    <th className="py-2 pl-2">Status</th>
+                    <th className="py-2 pr-2">{tUi("Order")}</th>
+                    <th className="py-2 px-2 text-right">{tUi("Assigned")}</th>
+                    <th className="py-2 px-2 text-right">{tUi("Accepted")}</th>
+                    <th className="py-2 pl-2">{tUi("Status")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EEF2EE]">
@@ -102,18 +104,18 @@ export function MemberDetailsPage() {
           )}
         </SurfaceCard>
 
-        <SurfaceCard title="Earnings History">
+        <SurfaceCard title={tUi("Earnings History")}>
           {data.earning_history.length === 0 ? (
-            <p className="text-sm text-[#526058]">No earnings recorded yet.</p>
+            <p className="text-sm text-[#526058]">{tUi("No earnings recorded yet.")}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-[#DCE3DC] text-xs text-[#526058]">
-                    <th className="py-2 pr-2">Order</th>
-                    <th className="py-2 px-2 text-right">Accepted</th>
-                    <th className="py-2 px-2 text-right">Earnings</th>
-                    <th className="py-2 pl-2">Payment</th>
+                    <th className="py-2 pr-2">{tUi("Order")}</th>
+                    <th className="py-2 px-2 text-right">{tUi("Accepted")}</th>
+                    <th className="py-2 px-2 text-right">{tUi("Earnings")}</th>
+                    <th className="py-2 pl-2">{tUi("Payment")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EEF2EE]">
@@ -134,15 +136,15 @@ export function MemberDetailsPage() {
         </SurfaceCard>
       </div>
 
-      <SurfaceCard title="Recent Production Reports">
+      <SurfaceCard title={tUi("Recent Production Reports")}>
         {data.production_history.length === 0 ? (
-          <p className="text-sm text-[#526058]">No production submissions recorded yet.</p>
+          <p className="text-sm text-[#526058]">{tUi("No production submissions recorded yet.")}</p>
         ) : (
           <div className="divide-y divide-[#EEF2EE] text-sm">
             {data.production_history.map((p) => (
               <div key={p.id} className="py-2.5 flex items-center justify-between gap-4">
                 <div>
-                  <span className="font-mono-num font-semibold">{p.units_completed} units</span> ·{' '}
+                  <span className="font-mono-num font-semibold">{p.units_completed} {tUi("units")}</span> ·{' '}
                   <span className="text-[#526058]">{p.notes || 'No notes'}</span>
                 </div>
                 <div className="flex items-center gap-3">

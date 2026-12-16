@@ -12,6 +12,7 @@ import {
 import { apiRequest } from '../services/api';
 import type { OrderItem } from '../types';
 import { formatDateTime, formatINR } from '../utils/format';
+import { useUiText } from '../i18n/useUiText';
 
 interface RecRecord {
   id: number;
@@ -32,6 +33,7 @@ interface RecRecord {
 }
 
 export function ReconciliationPage() {
+  const tUi = useUiText();
   const queryClient = useQueryClient();
   const [selectedOrderId, setSelectedOrderId] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
@@ -58,7 +60,7 @@ export function ReconciliationPage() {
     onSuccess: (res) => {
       setErrMsg(null);
       setMsg(
-        `Reconciliation ${res.reconciliation_code} completed with status: ${res.status.toUpperCase()} (Discrepancy: ${formatINR(res.discrepancy_amount)}).`,
+        (tUi("Reconciliation ") + (res.reconciliation_code) + tUi(" completed with status: ") + (res.status.toUpperCase()) + tUi(" (Discrepancy: ") + (formatINR(res.discrepancy_amount)) + tUi(").")),
       );
       queryClient.invalidateQueries({ queryKey: ['reconciliations'] });
       queryClient.invalidateQueries({ queryKey: ['payouts'] });
@@ -70,17 +72,17 @@ export function ReconciliationPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Financial Reconciliation"
-        subtitle="Verify accepted quality quantities against payout records, agreed rates, and paid disbursements."
+        title={tUi("Financial Reconciliation")}
+        subtitle={tUi("Verify accepted quality quantities against payout records, agreed rates, and paid disbursements.")}
       />
 
       {msg && <AlertBanner tone="success" message={msg} />}
       {errMsg && <AlertBanner tone="error" message={errMsg} />}
 
-      <SurfaceCard title="Run Order Reconciliation Check">
+      <SurfaceCard title={tUi("Run Order Reconciliation Check")}>
         <div className="flex flex-col sm:flex-row sm:items-end gap-3">
           <div className="flex-1 max-w-md">
-            <label className="block text-xs font-medium mb-1">Select Order</label>
+            <label className="block text-xs font-medium mb-1">{tUi("Select Order")}</label>
             <select
               value={effectiveOrderId}
               onChange={(e) => setSelectedOrderId(e.target.value)}
@@ -88,7 +90,7 @@ export function ReconciliationPage() {
             >
               {(ordersData?.items || []).map((o) => (
                 <option key={o.id} value={o.id}>
-                  {o.order_code} · {o.product_name} ({o.accepted_quantity} accepted @ {formatINR(o.payout_rate_per_unit)})
+                  {o.order_code} · {o.product_name} ({o.accepted_quantity} {tUi("accepted @")} {formatINR(o.payout_rate_per_unit)})
                 </option>
               ))}
             </select>
@@ -100,29 +102,29 @@ export function ReconciliationPage() {
             className="min-h-[42px] px-5 py-2 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-md flex items-center gap-2"
           >
             <Scale className="w-4 h-4" />
-            <span>{runMutation.isPending ? 'Reconciling...' : 'Run Reconciliation'}</span>
+            <span>{runMutation.isPending ? tUi("Reconciling...") : tUi("Run Reconciliation")}</span>
           </button>
         </div>
       </SurfaceCard>
 
-      <SurfaceCard title="Reconciliation Reports">
+      <SurfaceCard title={tUi("Reconciliation Reports")}>
         {isLoading ? (
           <LoadingRows rows={4} />
         ) : !records || records.length === 0 ? (
-          <EmptyState title="No reconciliation runs yet" description="Select an order above and run a financial reconciliation check." />
+          <EmptyState title={tUi("No reconciliation runs yet")} description="Select an order above and run a financial reconciliation check." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="border-b border-[#DCE3DC] text-xs font-semibold text-[#526058]">
-                  <th className="py-2.5 pr-3">Code</th>
-                  <th className="py-2.5 px-3">Order</th>
-                  <th className="py-2.5 px-3 text-right">Accepted / Payout Units</th>
-                  <th className="py-2.5 px-3 text-right">Expected Total</th>
-                  <th className="py-2.5 px-3 text-right">Paid Amount</th>
-                  <th className="py-2.5 px-3 text-right">Discrepancy</th>
-                  <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 pl-3">Timestamp</th>
+                  <th className="py-2.5 pr-3">{tUi("Code")}</th>
+                  <th className="py-2.5 px-3">{tUi("Order")}</th>
+                  <th className="py-2.5 px-3 text-right">{tUi("Accepted / Payout Units")}</th>
+                  <th className="py-2.5 px-3 text-right">{tUi("Expected Total")}</th>
+                  <th className="py-2.5 px-3 text-right">{tUi("Paid Amount")}</th>
+                  <th className="py-2.5 px-3 text-right">{tUi("Discrepancy")}</th>
+                  <th className="py-2.5 px-3">{tUi("Status")}</th>
+                  <th className="py-2.5 pl-3">{tUi("Timestamp")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EEF2EE]">

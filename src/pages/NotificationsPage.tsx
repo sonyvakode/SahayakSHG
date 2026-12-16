@@ -4,6 +4,7 @@ import { CheckCheck } from 'lucide-react';
 import { EmptyState, LoadingRows, PageHeader, StatusLabel, SurfaceCard } from '../components/ui/CommonUI';
 import { apiRequest } from '../services/api';
 import { formatDateTime } from '../utils/format';
+import { useUiText } from '../i18n/useUiText';
 
 interface NotificationItem {
   id: number;
@@ -15,6 +16,7 @@ interface NotificationItem {
 }
 
 export function NotificationsPage() {
+  const tUi = useUiText();
   const queryClient = useQueryClient();
   const [category, setCategory] = useState('all');
 
@@ -45,8 +47,8 @@ export function NotificationsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Notifications"
-        subtitle={`Unread notifications: ${data?.unread_count ?? 0}`}
+        title={tUi("Notifications")}
+        subtitle={(tUi("Unread notifications: ") + (data?.unread_count ?? 0))}
         actions={
           <button
             type="button"
@@ -55,7 +57,7 @@ export function NotificationsPage() {
             className="min-h-[40px] px-4 py-2 text-sm font-medium bg-[#EEF4EF] text-[#0F5C52] border border-[#DCE3DC] rounded-md flex items-center gap-1.5 disabled:opacity-50"
           >
             <CheckCheck className="w-4 h-4" />
-            <span>Mark All Read</span>
+            <span>{tUi("Mark All Read")}</span>
           </button>
         }
       />
@@ -79,7 +81,7 @@ export function NotificationsPage() {
         {isLoading ? (
           <LoadingRows rows={4} />
         ) : !data || data.items.length === 0 ? (
-          <EmptyState title="No notifications" description="Alerts for assignments, quality reviews, risk warnings, and payouts appear here." />
+          <EmptyState title={tUi("No notifications")} description="Alerts for assignments, quality reviews, risk warnings, and payouts appear here." />
         ) : (
           <div className="divide-y divide-[#EEF2EE]">
             {data.items.map((n) => (
@@ -91,10 +93,10 @@ export function NotificationsPage() {
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-[#18221D]">{n.title}</span>
+                    <span className="text-sm font-semibold text-[#18221D]">{tUi(n.title)}</span>
                     <StatusLabel status={n.is_read ? 'reviewed' : 'pending'} />
                   </div>
-                  <p className="text-sm text-[#526058] mt-0.5">{n.message}</p>
+                  <p className="text-sm text-[#526058] mt-0.5">{tUi(n.message)}</p>
                   <div className="text-xs font-mono-num text-[#526058] mt-1">{formatDateTime(n.created_at)}</div>
                 </div>
                 {!n.is_read && (
@@ -103,7 +105,7 @@ export function NotificationsPage() {
                     onClick={() => markOneMutation.mutate(n.id)}
                     className="px-3 py-1.5 text-xs font-medium bg-[#EEF4EF] border border-[#DCE3DC] rounded shrink-0"
                   >
-                    Mark Read
+                    {tUi("Mark Read")}
                   </button>
                 )}
               </div>

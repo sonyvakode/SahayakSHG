@@ -7,6 +7,8 @@ import { apiRequest } from '../services/api';
 import type { ProductAvailabilityStatus, ProductItem } from '../types';
 import { formatINR } from '../utils/format';
 import { resolveProductImage } from '../utils/productImages';
+import { useUiText } from '../i18n/useUiText';
+import { LanguageSelector } from '../components/LanguageSelector';
 
 const AVAILABILITY_LABELS: Record<ProductAvailabilityStatus, { label: string; cls: string }> = {
   available: { label: 'Available', cls: 'bg-[#EEF7F0] text-[#15803D] border-[#CFE6D4]' },
@@ -16,6 +18,7 @@ const AVAILABILITY_LABELS: Record<ProductAvailabilityStatus, { label: string; cl
 };
 
 export function ProductCatalogPage() {
+  const tUi = useUiText();
   const { user } = useAuth();
   const [category, setCategory] = useState('all');
   const [availability, setAvailability] = useState('all');
@@ -55,10 +58,10 @@ export function ProductCatalogPage() {
             )}
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#18221D] font-display">
-            Handcrafted Bulk Product Catalog
+            {tUi("Handcrafted Bulk Product Catalog")}
           </h1>
           <p className="text-sm text-[#526058] max-w-2xl">
-            Browse verified artisanal goods produced by our women&apos;s Self-Help Group. Request a formal quotation with custom quantities, branding, and delivery timelines.
+            {tUi("Browse verified artisanal goods produced by our women's Self-Help Group. Request a formal quotation with custom quantities, branding, and delivery timelines.")}
           </p>
         </div>
 
@@ -67,7 +70,7 @@ export function ProductCatalogPage() {
             to="/customer"
             className="min-h-[42px] px-4 py-2 text-xs font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-lg inline-flex items-center gap-1.5 shrink-0"
           >
-            <span>My Requests &amp; Orders</span>
+            <span>{tUi("My Requests & Orders")}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         ) : !user ? (
@@ -75,7 +78,7 @@ export function ProductCatalogPage() {
             to="/login"
             className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#0F5C52] bg-[#E8F3F1] hover:bg-[#D7EAE6] border border-[#CFE6D4] rounded-lg inline-flex items-center gap-1.5 shrink-0"
           >
-            <span>Customer Sign In / Register</span>
+            <span>{tUi("Customer Sign In / Register")}</span>
           </Link>
         ) : null}
       </div>
@@ -88,7 +91,7 @@ export function ProductCatalogPage() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search cotton tote bags, cushion covers, jute pouches..."
+            placeholder={tUi("Search cotton tote bags, cushion covers, jute pouches...")}
             className="w-full min-h-[40px] pl-9 pr-3 py-1.5 text-sm bg-[#FAF8F4] border border-[#E2E6E2] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F5C52]"
           />
         </div>
@@ -97,10 +100,10 @@ export function ProductCatalogPage() {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            aria-label="Filter by category"
+            aria-label={tUi("Filter by category")}
             className="min-h-[40px] px-3 py-1.5 text-xs font-medium bg-[#FAF8F4] border border-[#E2E6E2] rounded-lg text-[#18221D]"
           >
-            <option value="all">All Categories</option>
+            <option value="all">{tUi("All Categories")}</option>
             {categories.map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
@@ -111,13 +114,13 @@ export function ProductCatalogPage() {
           <select
             value={availability}
             onChange={(e) => setAvailability(e.target.value)}
-            aria-label="Filter by availability"
+            aria-label={tUi("Filter by availability")}
             className="min-h-[40px] px-3 py-1.5 text-xs font-medium bg-[#FAF8F4] border border-[#E2E6E2] rounded-lg text-[#18221D]"
           >
-            <option value="all">All Availability</option>
-            <option value="available">Available</option>
-            <option value="made_to_order">Made to Order</option>
-            <option value="limited_capacity">Limited Capacity</option>
+            <option value="all">{tUi("All Availability")}</option>
+            <option value="available">{tUi("Available")}</option>
+            <option value="made_to_order">{tUi("Made to Order")}</option>
+            <option value="limited_capacity">{tUi("Limited Capacity")}</option>
           </select>
         </div>
       </div>
@@ -137,13 +140,13 @@ export function ProductCatalogPage() {
         </div>
       ) : error ? (
         <div className="p-4 bg-[#FEF2F2] border border-[#FECACA] rounded-xl text-sm text-[#B91C1C]">
-          {error instanceof Error ? error.message : 'Unable to load product catalog.'}
+          {error instanceof Error ? error.message : tUi("Unable to load product catalog.")}
         </div>
       ) : items.length === 0 ? (
         <div className="bg-white border border-[#E2E6E2] rounded-2xl p-10 text-center space-y-2">
           <Package className="w-8 h-8 text-[#526058] mx-auto" />
-          <div className="text-base font-semibold text-[#18221D]">No matching products found</div>
-          <p className="text-sm text-[#526058]">Try clearing your search or selecting another category.</p>
+          <div className="text-base font-semibold text-[#18221D]">{tUi("No matching products found")}</div>
+          <p className="text-sm text-[#526058]">{tUi("Try clearing your search or selecting another category.")}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -171,7 +174,7 @@ export function ProductCatalogPage() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-medium text-[#526058]">{product.category}</span>
                       <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border ${avail.cls}`}>
-                        {avail.label}
+                        {tUi(avail.label)}
                       </span>
                     </div>
                     <h2 className="text-base font-bold text-[#18221D] group-hover:text-[#0F5C52] transition-colors">
@@ -189,11 +192,11 @@ export function ProductCatalogPage() {
                         <span className="text-xs font-normal text-[#526058]">/ {product.unit}</span>
                       </div>
                       <div className="text-[11px] text-[#526058] font-mono-num">
-                        Min. {product.minimum_order_quantity} {product.unit} · {product.lead_time_days}d lead time
+                        {tUi("Min.")} {product.minimum_order_quantity} {product.unit} · {product.lead_time_days}{tUi("d lead time")}
                       </div>
                     </div>
                     <span className="text-xs font-semibold text-[#0F5C52] inline-flex items-center gap-1 shrink-0">
-                      <span>Request Quote</span>
+                      <span>{tUi("Request Quote")}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </span>
                   </div>
@@ -217,21 +220,22 @@ export function ProductCatalogPage() {
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5 shrink-0">
             <span className="w-8 h-8 rounded-lg bg-[#0F5C52] text-white flex items-center justify-center font-bold text-sm font-display">
-              S
+              {tUi("S")}
             </span>
             <span className="text-lg font-bold tracking-tight text-[#0F5C52] font-display whitespace-nowrap">
-              SahayakSHG
+              {tUi("SahayakSHG")}
             </span>
           </Link>
           <div className="flex items-center gap-3 text-xs font-semibold">
+            <LanguageSelector className="min-h-[38px] px-2.5 text-xs font-medium bg-white border border-[#DCE3DC] rounded-lg" />
             <Link to="/" className="text-[#526058] hover:text-[#0F5C52]">
-              Home
+              {tUi("Home")}
             </Link>
             <Link
               to="/login"
               className="px-4 py-2 text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-lg"
             >
-              Sign In
+              {tUi("Sign In")}
             </Link>
           </div>
         </div>

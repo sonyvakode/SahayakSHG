@@ -17,8 +17,10 @@ import { useAuth } from '../contexts/AuthContext';
 import { apiRequest } from '../services/api';
 import type { CustomerOrderRequestItem, CustomerOrderTrackingItem } from '../types';
 import { formatDate, formatINR } from '../utils/format';
+import { useUiText } from '../i18n/useUiText';
 
 export function CustomerPortalPage() {
+  const tUi = useUiText();
   const { orderId } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -76,7 +78,7 @@ export function CustomerPortalPage() {
         <div className="space-y-4">
           <Link to="/customer" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F5C52]">
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to My Orders</span>
+            <span>{tUi("Back to My Orders")}</span>
           </Link>
           <AlertBanner tone="error" message="Order not found or inaccessible." />
         </div>
@@ -92,10 +94,10 @@ export function CustomerPortalPage() {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F5C52] hover:underline"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to My Requests &amp; Orders</span>
+            <span>{tUi("Back to My Requests & Orders")}</span>
           </button>
           <span className="text-xs font-semibold px-3 py-1 rounded-lg bg-[#E8F3F1] text-[#0F5C52] border border-[#CFE6D4]">
-            {focusedOrder.customer_status_label}
+            {tUi(focusedOrder.customer_status_label)}
           </span>
         </div>
 
@@ -114,11 +116,11 @@ export function CustomerPortalPage() {
                   <MapPin className="w-3.5 h-3.5 text-[#0F5C52]" />
                   <span>{focusedOrder.delivery_location}</span>
                 </span>
-                <span>Target Delivery: {formatDate(focusedOrder.delivery_deadline)}</span>
+                <span>{tUi("Target Delivery:")} {formatDate(focusedOrder.delivery_deadline)}</span>
               </div>
             </div>
             <div className="text-left sm:text-right">
-              <div className="text-xs text-[#526058]">Agreed Order Total</div>
+              <div className="text-xs text-[#526058]">{tUi("Agreed Order Total")}</div>
               <div className="text-2xl font-bold font-mono-num text-[#0F5C52]">
                 {formatINR(focusedOrder.total_amount)}
               </div>
@@ -131,7 +133,7 @@ export function CustomerPortalPage() {
           {/* Aggregate Completion */}
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs font-semibold">
-              <span className="text-[#18221D]">Overall Production &amp; Fulfillment Progress</span>
+              <span className="text-[#18221D]">{tUi("Overall Production & Fulfillment Progress")}</span>
               <span className="font-mono-num text-[#0F5C52]">{focusedOrder.completion_pct}%</span>
             </div>
             <div className="h-2.5 bg-[#EFECE4] rounded-full overflow-hidden">
@@ -144,7 +146,7 @@ export function CustomerPortalPage() {
 
           {/* 8-Stage Customer Milestone Timeline */}
           <div className="space-y-3 pt-2">
-            <h2 className="text-sm font-bold text-[#18221D]">Live Order Timeline</h2>
+            <h2 className="text-sm font-bold text-[#18221D]">{tUi("Live Order Timeline")}</h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {focusedOrder.timeline_steps.map((step) => (
                 <div
@@ -161,7 +163,7 @@ export function CustomerPortalPage() {
                     <CheckCircle2
                       className={`w-3.5 h-3.5 shrink-0 ${step.completed ? 'opacity-100' : 'opacity-30'}`}
                     />
-                    <span className="truncate">{step.label}</span>
+                    <span className="truncate">{tUi(step.label)}</span>
                   </div>
                 </div>
               ))}
@@ -177,29 +179,29 @@ export function CustomerPortalPage() {
             <div className="p-4 rounded-xl bg-[#FAF8F4] border border-[#E2E6E2] space-y-2">
               <div className="flex items-center gap-2 text-sm font-bold text-[#18221D]">
                 <Truck className="w-4 h-4 text-[#0F5C52]" />
-                <span>Dispatch &amp; Delivery Tracking</span>
+                <span>{tUi("Dispatch & Delivery Tracking")}</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
-                  <span className="text-[#526058]">Carrier / Logistics:</span>
+                  <span className="text-[#526058]">{tUi("Carrier / Logistics:")}</span>
                   <div className="font-semibold text-[#18221D] mt-0.5">
                     {focusedOrder.dispatch_carrier || 'SHG Direct Dispatch'}
                   </div>
                 </div>
                 <div>
-                  <span className="text-[#526058]">Tracking Reference:</span>
+                  <span className="text-[#526058]">{tUi("Tracking Reference:")}</span>
                   <div className="font-semibold font-mono-num text-[#0F5C52] mt-0.5">
                     {focusedOrder.dispatch_tracking_ref || 'Pending dispatch'}
                   </div>
                 </div>
                 <div>
-                  <span className="text-[#526058]">Delivery Milestone:</span>
+                  <span className="text-[#526058]">{tUi("Delivery Milestone:")}</span>
                   <div className="font-semibold text-[#18221D] mt-0.5">
                     {focusedOrder.delivered_at
-                      ? `Delivered on ${formatDate(focusedOrder.delivered_at)}`
+                      ? (tUi("Delivered on ") + (formatDate(focusedOrder.delivered_at)))
                       : focusedOrder.dispatched_at
-                      ? `Dispatched on ${formatDate(focusedOrder.dispatched_at)}`
-                      : focusedOrder.customer_status_label}
+                      ? (tUi("Dispatched on ") + (formatDate(focusedOrder.dispatched_at)))
+                      : tUi(focusedOrder.customer_status_label)}
                   </div>
                 </div>
               </div>
@@ -213,7 +215,7 @@ export function CustomerPortalPage() {
 
           {focusedOrder.customization_summary && (
             <div className="text-xs text-[#526058] pt-2 border-t border-[#EFF2EF]">
-              <strong className="text-[#18221D]">Agreed Specifications:</strong> {focusedOrder.customization_summary}
+              <strong className="text-[#18221D]">{tUi("Agreed Specifications:")}</strong> {focusedOrder.customization_summary}
             </div>
           )}
         </div>
@@ -234,10 +236,10 @@ export function CustomerPortalPage() {
             {user?.organization_name || 'Buyer Account'}
           </div>
           <h1 className="text-2xl font-bold text-[#18221D] font-display mt-0.5">
-            Welcome, {user?.full_name}
+            {tUi("Welcome,")} {user?.full_name}
           </h1>
           <p className="text-sm text-[#526058] mt-1">
-            Review formal SHG quotations, confirm bulk orders, and track production and dispatch progress.
+            {tUi("Review formal SHG quotations, confirm bulk orders, and track production and dispatch progress.")}
           </p>
         </div>
 
@@ -246,7 +248,7 @@ export function CustomerPortalPage() {
           className="min-h-[42px] px-4 py-2 text-xs font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-lg inline-flex items-center gap-1.5 shrink-0"
         >
           <ShoppingBag className="w-4 h-4" />
-          <span>Browse Product Catalog</span>
+          <span>{tUi("Browse Product Catalog")}</span>
         </Link>
       </div>
 
@@ -256,15 +258,15 @@ export function CustomerPortalPage() {
       {/* Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white border border-[#E2E6E2] rounded-xl p-4">
-          <div className="text-xs text-[#526058]">Confirmed Orders</div>
+          <div className="text-xs text-[#526058]">{tUi("Confirmed Orders")}</div>
           <div className="text-2xl font-bold font-mono-num text-[#0F5C52] mt-1">{orderList.length}</div>
         </div>
         <div className="bg-white border border-[#E2E6E2] rounded-xl p-4">
-          <div className="text-xs text-[#526058]">Submitted Requests</div>
+          <div className="text-xs text-[#526058]">{tUi("Submitted Requests")}</div>
           <div className="text-2xl font-bold font-mono-num text-[#18221D] mt-1">{reqList.length}</div>
         </div>
         <div className="bg-white border border-[#E2E6E2] rounded-xl p-4">
-          <div className="text-xs text-[#526058]">Quotations Awaiting Confirmation</div>
+          <div className="text-xs text-[#526058]">{tUi("Quotations Awaiting Confirmation")}</div>
           <div className="text-2xl font-bold font-mono-num text-[#C2410C] mt-1">{pendingQuotesCount}</div>
         </div>
       </div>
@@ -280,7 +282,7 @@ export function CustomerPortalPage() {
               : 'border-transparent text-[#526058] hover:text-[#18221D]'
           }`}
         >
-          Confirmed Orders ({orderList.length})
+          {tUi("Confirmed Orders (")}{orderList.length})
         </button>
         <button
           type="button"
@@ -291,7 +293,7 @@ export function CustomerPortalPage() {
               : 'border-transparent text-[#526058] hover:text-[#18221D]'
           }`}
         >
-          Order Requests &amp; Quotations ({reqList.length})
+          {tUi("Order Requests & Quotations (")}{reqList.length})
         </button>
       </div>
 
@@ -300,14 +302,14 @@ export function CustomerPortalPage() {
           <LoadingRows rows={4} />
         ) : orderList.length === 0 ? (
           <EmptyState
-            title="No confirmed orders yet"
+            title={tUi("No confirmed orders yet")}
             description="Once you accept a quotation from the SHG Group Leader, your confirmed order and live tracking milestones will appear here."
             action={
               <Link
                 to="/catalog"
                 className="px-4 py-2 text-xs font-semibold text-white bg-[#0F5C52] rounded-lg"
               >
-                Browse Products
+                {tUi("Browse Products")}
               </Link>
             }
           />
@@ -327,25 +329,25 @@ export function CustomerPortalPage() {
                       <h3 className="text-base font-bold text-[#18221D] mt-0.5">{ord.product_name}</h3>
                     </div>
                     <span className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-[#E8F3F1] text-[#0F5C52] border border-[#CFE6D4]">
-                      {ord.customer_status_label}
+                      {tUi(ord.customer_status_label)}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-3 gap-2 text-xs">
                     <div>
-                      <span className="text-[#526058]">Quantity</span>
+                      <span className="text-[#526058]">{tUi("Quantity")}</span>
                       <div className="font-semibold font-mono-num text-[#18221D]">
                         {ord.quantity} {ord.unit}
                       </div>
                     </div>
                     <div>
-                      <span className="text-[#526058]">Order Total</span>
+                      <span className="text-[#526058]">{tUi("Order Total")}</span>
                       <div className="font-semibold font-mono-num text-[#0F5C52]">
                         {formatINR(ord.total_amount)}
                       </div>
                     </div>
                     <div>
-                      <span className="text-[#526058]">Target Date</span>
+                      <span className="text-[#526058]">{tUi("Target Date")}</span>
                       <div className="font-semibold font-mono-num text-[#18221D]">
                         {formatDate(ord.delivery_deadline)}
                       </div>
@@ -354,7 +356,7 @@ export function CustomerPortalPage() {
 
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-[#526058]">Fulfillment Progress</span>
+                      <span className="text-[#526058]">{tUi("Fulfillment Progress")}</span>
                       <span className="font-mono-num font-semibold text-[#0F5C52]">{ord.completion_pct}%</span>
                     </div>
                     <div className="h-2 bg-[#EFECE4] rounded-full overflow-hidden">
@@ -369,7 +371,7 @@ export function CustomerPortalPage() {
                     <div className="text-xs text-[#526058] bg-[#FAF8F4] px-3 py-2 rounded-lg border border-[#E2E6E2] flex items-center gap-2">
                       <Truck className="w-3.5 h-3.5 text-[#0F5C52]" />
                       <span>
-                        {ord.dispatch_carrier || 'Carrier'} · Ref:{' '}
+                        {ord.dispatch_carrier || 'Carrier'} {tUi("· Ref:")}{' '}
                         <strong className="font-mono-num text-[#18221D]">{ord.dispatch_tracking_ref}</strong>
                       </span>
                     </div>
@@ -380,7 +382,7 @@ export function CustomerPortalPage() {
                   to={`/customer/orders/${ord.id}`}
                   className="min-h-[40px] px-4 py-2 text-xs font-semibold text-center text-[#0F5C52] bg-[#E8F3F1] hover:bg-[#D7EAE6] border border-[#CFE6D4] rounded-lg"
                 >
-                  View Full Order Timeline
+                  {tUi("View Full Order Timeline")}
                 </Link>
               </div>
             ))}
@@ -390,11 +392,11 @@ export function CustomerPortalPage() {
         <LoadingRows rows={4} />
       ) : reqList.length === 0 ? (
         <EmptyState
-          title="No bulk order requests yet"
+          title={tUi("No bulk order requests yet")}
           description="Select any handcrafted product from our catalog and submit a bulk order request to receive a formal quotation."
           action={
             <Link to="/catalog" className="px-4 py-2 text-xs font-semibold text-white bg-[#0F5C52] rounded-lg">
-              Browse Product Catalog
+              {tUi("Browse Product Catalog")}
             </Link>
           }
         />
@@ -414,17 +416,17 @@ export function CustomerPortalPage() {
                       {req.product_name} · {req.quantity} {req.unit}
                     </h3>
                     <div className="text-xs text-[#526058] mt-0.5">
-                      Delivery to {req.delivery_location} · Preferred by {formatDate(req.preferred_delivery_date)}
+                      {tUi("Delivery to")} {req.delivery_location} {tUi("· Preferred by")} {formatDate(req.preferred_delivery_date)}
                     </div>
                   </div>
                   <span className="self-start text-xs font-semibold px-3 py-1 rounded-md bg-[#FAF8F4] border border-[#E2E6E2] text-[#18221D]">
-                    {req.status_label}
+                    {tUi(req.status_label)}
                   </span>
                 </div>
 
                 {req.customization_requirements && (
                   <div className="text-xs text-[#526058]">
-                    <strong className="text-[#18221D]">Requested Specs:</strong> {req.customization_requirements}
+                    <strong className="text-[#18221D]">{tUi("Requested Specs:")}</strong> {req.customization_requirements}
                   </div>
                 )}
 
@@ -433,48 +435,48 @@ export function CustomerPortalPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 text-sm font-bold text-[#18221D]">
                         <ClipboardCheck className="w-4 h-4 text-[#0F5C52]" />
-                        <span>Formal Quotation {quote.quotation_code}</span>
+                        <span>{tUi("Formal Quotation")} {quote.quotation_code}</span>
                       </div>
                       <span className="text-xs font-semibold uppercase text-[#0F5C52]">
-                        {quote.status === 'sent' ? 'Awaiting Your Response' : quote.status}
+                        {quote.status === 'sent' ? tUi("Awaiting Your Response") : quote.status}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                       <div>
-                        <span className="text-[#526058]">Unit Price</span>
+                        <span className="text-[#526058]">{tUi("Unit Price")}</span>
                         <div className="font-bold font-mono-num text-[#18221D] mt-0.5">
                           {formatINR(quote.unit_price)} / {quote.unit}
                         </div>
                       </div>
                       <div>
-                        <span className="text-[#526058]">Total Quote Value</span>
+                        <span className="text-[#526058]">{tUi("Total Quote Value")}</span>
                         <div className="font-bold font-mono-num text-[#0F5C52] mt-0.5">
                           {formatINR(quote.total_price)}
                         </div>
                       </div>
                       <div>
-                        <span className="text-[#526058]">Estimated Delivery</span>
+                        <span className="text-[#526058]">{tUi("Estimated Delivery")}</span>
                         <div className="font-bold font-mono-num text-[#18221D] mt-0.5">
                           {formatDate(quote.estimated_delivery_date)}
                         </div>
                       </div>
                       <div>
-                        <span className="text-[#526058]">Advance Term</span>
+                        <span className="text-[#526058]">{tUi("Advance Term")}</span>
                         <div className="font-bold font-mono-num text-[#18221D] mt-0.5">
                           {quote.advance_payment_pct > 0
                             ? `${quote.advance_payment_pct}% (${formatINR(quote.advance_amount)})`
-                            : 'Pay on dispatch'}
+                            : tUi("Pay on dispatch")}
                         </div>
                       </div>
                     </div>
 
                     <div className="text-xs text-[#526058]">
-                      <strong className="text-[#18221D]">Terms:</strong> {quote.terms_and_conditions}
+                      <strong className="text-[#18221D]">{tUi("Terms:")}</strong> {quote.terms_and_conditions}
                     </div>
                     {quote.leader_notes && (
                       <div className="text-xs text-[#526058]">
-                        <strong className="text-[#18221D]">SHG Group Note:</strong> {quote.leader_notes}
+                        <strong className="text-[#18221D]">{tUi("SHG Group Note:")}</strong> {quote.leader_notes}
                       </div>
                     )}
 
@@ -484,7 +486,7 @@ export function CustomerPortalPage() {
                           type="text"
                           value={responseNote}
                           onChange={(e) => setResponseNote(e.target.value)}
-                          placeholder="Optional confirmation note or delivery instruction..."
+                          placeholder={tUi("Optional confirmation note or delivery instruction...")}
                           className="w-full min-h-[38px] px-3 py-1.5 text-xs bg-white border border-[#DCE3DC] rounded-lg"
                         />
                         <div className="flex flex-wrap gap-2">
@@ -495,7 +497,7 @@ export function CustomerPortalPage() {
                             className="min-h-[40px] px-4 py-2 text-xs font-bold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-lg inline-flex items-center gap-1.5"
                           >
                             <CheckCircle2 className="w-4 h-4" />
-                            <span>Accept Quotation &amp; Confirm Order</span>
+                            <span>{tUi("Accept Quotation & Confirm Order")}</span>
                           </button>
                           <button
                             type="button"
@@ -504,7 +506,7 @@ export function CustomerPortalPage() {
                             className="min-h-[40px] px-4 py-2 text-xs font-semibold text-[#B91C1C] bg-white border border-[#FECACA] hover:bg-[#FEF2F2] rounded-lg inline-flex items-center gap-1.5"
                           >
                             <XCircle className="w-4 h-4" />
-                            <span>Decline</span>
+                            <span>{tUi("Decline")}</span>
                           </button>
                         </div>
                       </div>
@@ -512,7 +514,7 @@ export function CustomerPortalPage() {
                   </div>
                 ) : (
                   <div className="text-xs text-[#526058] bg-[#FAF8F4] px-3 py-2.5 rounded-lg border border-[#E2E6E2]">
-                    Awaiting formal quotation from the SHG Group Leader.
+                    {tUi("Awaiting formal quotation from the SHG Group Leader.")}
                   </div>
                 )}
 
@@ -522,7 +524,7 @@ export function CustomerPortalPage() {
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F5C52] hover:underline"
                   >
                     <PackageCheck className="w-4 h-4" />
-                    <span>Track Confirmed Order ({req.order_code})</span>
+                    <span>{tUi("Track Confirmed Order (")}{req.order_code})</span>
                   </Link>
                 )}
               </div>

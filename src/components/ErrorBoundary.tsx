@@ -1,4 +1,5 @@
 import React from 'react';
+import { useUiText } from '../i18n/useUiText';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -33,22 +34,27 @@ export class ErrorBoundary extends React.Component<
 
   override render() {
     if (this.state.hasError) {
-      return (
-        <div className="min-h-screen bg-[#FAF8F4] flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white border border-[#DCE3DC] rounded-2xl p-6 space-y-4">
-            <h1 className="text-lg font-bold text-[#18221D]">Unable to display this page</h1>
-            <p className="text-sm text-[#526058]">{this.state.message}</p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-lg"
-            >
-              Reload Application
-            </button>
-          </div>
-        </div>
-      );
+      return <ErrorFallback message={this.state.message} />;
     }
     return this.props.children;
   }
+}
+
+function ErrorFallback({ message }: { message: string }) {
+  const tUi = useUiText();
+  return (
+    <div className="min-h-screen bg-[#FAF8F4] flex items-center justify-center p-6">
+      <div className="max-w-md w-full bg-white border border-[#DCE3DC] rounded-2xl p-6 space-y-4">
+        <h1 className="text-lg font-bold text-[#18221D]">{tUi('Unable to display this page')}</h1>
+        <p className="text-sm text-[#526058]">{tUi(message)}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-[#0F5C52] hover:bg-[#0B463E] rounded-lg"
+        >
+          {tUi('Reload Application')}
+        </button>
+      </div>
+    </div>
+  );
 }
